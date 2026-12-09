@@ -227,6 +227,7 @@ body:not(.console):not(.sitter) #log.day > :not(#logSeg):not(#dayView) { display
 .outGrid button { min-height: 64px; border-radius: var(--r-ctl-lg); background: var(--bg); border: 1.5px solid var(--line); font-weight: 650; font-size: 15px; }
 .vh { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
 label.filebtn { display: flex; align-items: center; justify-content: center; min-height: 44px; width: 100%; box-sizing: border-box; cursor: pointer; }
+.moretip { display: block; min-height: 44px; padding: 0 4px; background: none; border: 0; text-align: left; color: var(--accent); font-weight: 650; font-size: 14px; }
 .hist { margin-top: 10px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 15px; min-height: 44px; }
 .check input { width: 24px; height: 24px; }
@@ -406,13 +407,13 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 
 <div id="setup" class="hidden">
   <h1>🐾 Riley</h1>
-  <p>Set up this device. One person creates the household, then shares the link with the other phone and the iPad.</p>
+  <p>Set up this device. One person starts the household, then shares the link.</p>
   <div class="field"><label for="setupName">Your name</label><input id="setupName" placeholder="e.g. Keith" autocomplete="given-name"></div>
   <button class="btn" id="createHh" style="width:100%">Start a new household</button>
   <h2>Or join one</h2>
   <div class="field"><input id="joinCode" placeholder="Household code" autocapitalize="off"></div>
   <button class="btn ghost" id="joinHh" style="width:100%">Join</button>
-  <div class="demo hidden" id="setupDemo">Demo mode: Firebase isn't configured yet, so data stays on this device only.</div>
+  <div class="demo hidden" id="setupDemo">Demo mode: data stays on this device.</div>
 </div>
 
 <div id="signin" class="hidden">
@@ -444,7 +445,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
     <button class="iconbtn tab-only" id="gear" title="Settings" aria-label="Settings"><svg class="ic"><use href="#i-sliders"/></svg></button>
   </header>
   <div class="sitterbar hidden" id="sitterBar"></div>
-  <div class="demo hidden" id="demoNote">Demo mode: add your Firebase config to sync between devices.</div>
+  <div class="demo hidden" id="demoNote">Demo mode: data stays on this device.</div>
 
   <main>
     <!-- ================= LOG ================= -->
@@ -455,7 +456,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <div id="dayView">
         <div class="muted" id="dayMeta" style="font-size:13px;margin:0 0 6px"></div>
         <div id="dayList"></div>
-        <p class="muted" style="font-size:12px;margin:10px 0 0">Age bands based on Royal Kennel Club puppy guidance. Sleep is usually 18–20 h a day at this age; ask your vet.</p>
+        <p class="muted" style="font-size:12px;margin:10px 0 0">Based on Royal Kennel Club guidance. Sleep is usually 18–20 h a day; ask your vet.</p>
       </div>
       <div class="nudge calm" id="nudge"></div>
       <div class="routine hidden" id="routine">
@@ -567,7 +568,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 
       <h2>Reflex to name</h2>
       <div class="card">
-        <div class="muted" style="font-size:14px">5 treats in your pocket. Say his name brightly, and when he looks: “Good” + treat. How many of 5 did he get?</div>
+        <div class="muted" style="font-size:14px">5 treats ready. Say his name; when he looks: “Good” + treat. Score out of 5.</div>
         <div class="levels" id="nameLevels"></div>
         <div class="scores" id="nameScores">
           <button data-s="0">0</button><button data-s="1">1</button><button data-s="2">2</button>
@@ -578,7 +579,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 
       <h2>Crate &amp; playpen</h2>
       <div class="card">
-        <div class="muted" style="font-size:14px">Minutes with the door closed, and did he whine?</div>
+        <div class="muted" style="font-size:14px">Minutes with the door closed.</div>
         <div class="form"><div class="three">
           <input id="crateMin" type="number" min="1" max="240" inputmode="numeric" placeholder="Minutes">
           <label class="check"><input type="checkbox" id="crateWhined"> Whined</label>
@@ -589,7 +590,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 
       <h2>Socialisation</h2>
       <div class="card">
-        <div class="muted" style="font-size:14px">Tick off what he has met. Either of you can tick, and repeats count. Keep it short and positive, and pair it with food. Tap “Unsure” on the message if he wasn’t happy.</div>
+        <div class="muted" style="font-size:14px">Tap what he has met. Keep it short, with food.</div>
         <div id="socialGroups"></div>
       </div>
     </section>
@@ -604,7 +605,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden">
         <input type="file" id="photoFile" accept="image/*" class="vh">
         <input type="file" id="photoUpload" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" class="vh">
-        <div class="muted" style="font-size:13px;margin-top:8px">Tip: use the same spot, side-on, at his eye level, so growth is easy to compare.</div>
+        <div class="muted" style="font-size:13px;margin-top:8px">Same spot, side-on, at his eye level.</div>
         <div class="two form" id="photoTools">
           <button class="btn ghost small" id="playLapse">▶︎ Timelapse</button>
           <button class="btn ghost small" id="compareFirst">First vs latest</button>
@@ -659,7 +660,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       </div>
       <div class="owner-only">
         <h2>Sitters</h2>
-        <p class="muted" style="font-size:13px;margin:0 0 8px">Give a sitter a link and a PIN (tell them the PIN separately). They can log and see today and the guide for the dates you choose. They can't see health, photos or settings.</p>
+        <p class="muted" style="font-size:13px;margin:0 0 8px">A link and a PIN (send the PIN separately). They can log and read the guide, for the dates you choose.</p>
         <div class="list" id="sitterList"></div>
         <div class="form" style="margin-top:12px">
           <input id="invName" placeholder="Sitter's name" maxlength="40" autocomplete="off" aria-label="Sitter's name">
@@ -698,7 +699,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <div class="field" style="margin:0"><label for="sFlea">Flea &amp; tick</label><input id="sFlea" type="number" min="7" max="180"></div>
       </div>
       <h2>Sitter guide details</h2>
-      <p class="muted" style="margin:0 4px 10px;font-size:14px">Shown on the sitter guide. Anything you leave blank is left out.</p>
+      <p class="muted" style="margin:0 4px 10px;font-size:14px">Shown on the sitter guide. Blank is left out.</p>
       <div class="field"><label for="sFood">Food brand</label><input id="sFood" placeholder="e.g. the bag's name"></div>
       <div class="field"><label for="sMealTimes">Meal times</label><input id="sMealTimes" placeholder="e.g. 07:30, 11:30, 15:30, 19:00"></div>
       <div class="field"><label for="sVet">Vet – name</label><input id="sVet"></div>
@@ -732,7 +733,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 <div class="modal hidden" id="inviteModal" role="dialog" aria-label="Sitter invite">
   <div class="box">
     <h3 id="invTitle">Invite</h3>
-    <p class="muted" style="font-size:14px;margin:0 0 6px">Send this link, then tell them the PIN another way (a call or a different message).</p>
+    <p class="muted" style="font-size:14px;margin:0 0 6px">Send the link. Tell them the PIN another way.</p>
     <input id="invLink" readonly aria-label="Invite link">
     <div class="pinshow" id="invPin" aria-label="PIN"></div>
     <div class="timeRow">
@@ -816,7 +817,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <div class="efield">Shape (optional)<div class="pickrow" id="editShape"></div></div>
       <div class="efield">Colour (optional)<div class="pickrow" id="editColour"></div></div>
       <label class="efield">Note (optional)<input id="editNote" maxlength="140" placeholder="e.g. after a new treat"></label>
-      <p class="muted" style="font-size:13px;margin:0 0 10px">Handy for the vet. If something looks unusual or you're unsure, ask your vet.</p>
+      <p class="muted" style="font-size:13px;margin:0 0 10px">Handy for the vet. Unsure? Ask your vet.</p>
     </div>
     <p class="editErr hidden" id="editErr" role="alert"></p>
     <div class="timeRow">
@@ -836,6 +837,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=6ebc0942"></script>
+<script type="module" src="app.js?v=0a2798bf"></script>
 </body>
 </html>
