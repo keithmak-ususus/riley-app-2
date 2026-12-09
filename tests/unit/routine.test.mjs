@@ -1,0 +1,107 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { dayPlan, stageFor, shape, STAGES } from "../../routine.js";
+
+const dob = new Date(2026, 9, 27).getTime(), WEEK = 7 * 864e5, MIN = 6e4;
+const day = (weeks, extra = {}) => {
+  const now = new Date(dob + weeks * WEEK); now.setHours(12, 0, 0, 0);
+  return { now: now.getTime(), dob, wake: "06:30", bed: "22:00", mealsPerDay: weeks < 16 ? 4 : weeks < 26 ? 3 : 2, weeIntervalMin: 60, events: [], ...extra };
+};
+const t = (c, h, m = 0) => { const d = new Date(c.now); d.setHours(h, m, 0, 0); return d.getTime(); };
+const of = (p, kind) => p.blocks.filter((b) => b.kind === kind);
+
+test("age picks the stage; under 8 weeks uses the first", () => {
+  assert.equal(stageFor(5).id, "8-12w");
+  assert.equal(stageFor(8).id, "8-12w");
+  assert.equal(stageFor(12).id, "12-16w");
+  assert.equal(stageFor(20).id, "4-6m");
+  assert.equal(stageFor(30).id, "6m+");
+  assert.equal(stageFor(80).id, "6m+");
+});
+
+test("awake windows grow and naps shorten as he gets older", () => {
+  const plans = [8, 13, 20, 30].map((w) => dayPlan(day(w)));
+  for (let i = 1; i < plans.length; i++) assert.ok(plans[i].awakeMins > plans[i - 1].awakeMins, `awake ${i}`);
+  assert.ok(plans[3].napMins < plans[1].napMins);
+  assert.ok(of(plans[0], "nap").length > of(plans[3], "nap").length, "fewer naps when older");
+  assert.ok(plans[0].sleepHours > plans[3].sleepHours);
+});
+
+test("awake windows stay inside each stage's band", () => {
+  for (const s of STAGES) {
+    const sh = shape(s, 930);
+    assert.ok(sh.awakeMins >= s.awake[0] && sh.awakeMins <= s.awake[1], s.id);
+  }
+});
+
+test("plans the number of meals set, each followed by a trip out 15 minutes later", () => {
+  for (const w of [9, 14, 20, 30]) {
+    const c = day(w), p = dayPlan(c);
+    assert.equal(of(p, "meal").length, c.mealsPerDay, `meals at ${w}w`);
+    for (const m of of(p, "meal")) assert.ok(p.blocks.some((b) => b.kind === "out" && Math.abs(b.at - (m.at + 15 * MIN)) <= 1 * MIN), "out after meal");
+  }
+});
+
+test("no exercise within 30 minutes after a meal", () => {
+  for (const w of [9, 14, 20, 30]) {
+    const p = dayPlan(day(w, { walksFrom: 0 }));
+    for (const m of of(p, "meal")) for (const e of p.blocks.filter((b) => ["train", "play", "walk"].includes(b.kind)))
+      assert.ok(!(e.at >= m.at && e.at < m.at + 30 * MIN), `exercise ${new Date(e.at).toTimeString().slice(0, 5)} after meal`);
+  }
+});
+
+test("out at least every weeIntervalMin while awake", () => {
+  const p = dayPlan(day(30)), outs = of(p, "out").map((b) => b.at);
+  const naps = of(p, "nap");
+  for (let i = 1; i < outs.length; i++) {
+    const asleep = naps.some((n) => n.at >= outs[i - 1] && n.until <= outs[i] + 1);
+    if (!asleep) assert.ok(outs[i] - outs[i - 1] <= 70 * MIN, "gap too long");
+  }
+});
+
+test("last trip 30 minutes before bed, then Bed at bedtime", () => {
+  const c = day(10), p = dayPlan(c);
+  assert.ok(p.blocks.some((b) => b.kind === "out" && b.at === t(c, 21, 30)));
+  assert.ok(p.blocks.some((b) => b.kind === "bed" && b.at === t(c, 22)));
+  assert.match(of(p, "bed")[0].hint, /2 night trips/);
+});
+
+test("a late wake-up shifts the day", () => {
+  const c = day(10), planned = dayPlan(c);
+  const late = dayPlan(day(10, { events: [{ type: "wake", at: t(c, 8, 0) }] }));
+  assert.equal(planned.blocks[0].at, t(c, 6, 30));
+  assert.equal(late.blocks[0].at, t(c, 8, 0));
+});
+
+test("a nap that starts late pushes the next awake time later and only plans the meals left", () => {
+  const c = day(10), planned = dayPlan(c);
+  const events = [{ type: "wake", at: t(c, 6, 30) }, { type: "meal", at: t(c, 6, 40) }, { type: "sleep", at: t(c, 9, 0) }];
+  const p = dayPlan({ ...c, events });
+  const nap = p.blocks.find((b) => b.kind === "nap" && b.at === t(c, 9, 0));
+  assert.ok(nap, "nap logged at 09:00 is in the plan");
+  assert.equal(of(p, "meal").filter((m) => m.at > t(c, 9, 0)).length, 3, "three meals still to come");
+  const plannedNext = planned.blocks.find((b) => b.kind === "out" && b.at > t(c, 9, 0) && b.title !== "Out, then settle");
+  const after = p.blocks.find((b) => b.at >= nap.until);
+  assert.equal(after.at, nap.until);
+  assert.ok(after.at !== plannedNext.at);
+});
+
+test("done marks come from the log", () => {
+  const c = day(10), events = [{ type: "wake", at: t(c, 6, 30) }, { type: "wee", at: t(c, 6, 32) }, { type: "meal", at: t(c, 6, 40) }];
+  const p = dayPlan({ ...c, events });
+  assert.equal(p.blocks[0].done, true);
+  assert.equal(of(p, "meal")[0].done, true);
+  assert.equal(of(p, "meal")[1].done, false);
+});
+
+test("walks only appear once the vet date has passed, sized by age", () => {
+  assert.equal(of(dayPlan(day(20)), "walk").length, 0);
+  const w = of(dayPlan(day(20, { walksFrom: new Date(2026, 0, 1).getTime() })), "walk");
+  assert.ok(w.length >= 1 && w.length <= 2);
+  assert.match(w[0].title, /about \d+ min/);
+});
+
+test("wording stays kind", () => {
+  const text = JSON.stringify([8, 13, 20, 30].map((w) => dayPlan(day(w)).blocks));
+  assert.doesNotMatch(text, /\b(bad|naughty|no!|punish)\b/i);
+});
