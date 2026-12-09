@@ -109,6 +109,14 @@ function build(c, stage, shp, start, bedAt, mealsLeft, firstWindow) {
   return blocks;
 }
 
+// Your own day. A template is [{id, at: "HH:MM", kind, title, hint?}], saved by the household; when present it replaces the suggested plan.
+export const KIND_TITLE = { out: "Out for a wee", meal: "Meal", train: "Train", play: "Play", walk: "Walk", nap: "Nap", bed: "Bed" };
+const KIND_HINT = { out: "“Outside”, then “Busy busy”", meal: "In the playpen", train: "Treats ready", play: "Short and calm", nap: "Chew or Kong first, crate when tired" };
+const hhmm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+export function toTemplate(blocks) {
+  return blocks.filter((b) => KIND_TITLE[b.kind]).map((b, i) => ({ id: b.id || `b${i}`, at: hhmm(b.at), kind: b.kind, title: b.title, hint: b.hint || "" }));
+}
+
 export function dayPlan(c) {
   const day0 = new Date(c.now).setHours(0, 0, 0, 0), weeks = (c.now - c.dob) / WEEK;
   const stage = stageFor(weeks), ctx = { ...c, day0, weeks };
@@ -117,12 +125,17 @@ export function dayPlan(c) {
   const wakeAt = evs.find((e) => e.type === "wake")?.at ?? plannedWake;
   const shp = shape(stage, Math.max(60, (bedAt - wakeAt) / MIN));
   const meals = mealsFor(stage, c.mealsPerDay);
-  let blocks = build(ctx, stage, shp, wakeAt, bedAt, meals, true);
+  const custom = Array.isArray(c.custom) && c.custom.length > 0;
+  let blocks = custom
+    ? c.custom.filter((x) => KIND_TITLE[x.kind]).map((x) => { const t = at(day0, x.at, "06:30");
+        return { id: x.id, at: t, until: x.kind === "nap" ? t + shp.napMins * MIN : t, kind: x.kind, title: x.title || KIND_TITLE[x.kind], hint: x.hint ?? KIND_HINT[x.kind] ?? "", custom: true }; })
+    : build(ctx, stage, shp, wakeAt, bedAt, meals, true);
 
   // Adapt to the day so far: re-plan from the latest sleep or wake, with only the meals still to come.
+  // (Not for the household's own times: those stay where they were put.)
   const lastState = [...evs].reverse().find((e) => e.type === "sleep" || e.type === "wake");
   const mealsDone = evs.filter((e) => e.type === "meal").length;
-  if (lastState && !(lastState.type === "wake" && lastState.at === wakeAt)) {
+  if (!custom && lastState && !(lastState.type === "wake" && lastState.at === wakeAt)) {
     const awakeFrom = lastState.type === "sleep" ? lastState.at + shp.napMins * MIN : lastState.at;
     if (awakeFrom < bedAt - 30 * MIN) {
       const keep = blocks.filter((b) => b.at < lastState.at);
@@ -135,7 +148,7 @@ export function dayPlan(c) {
   }
   blocks.sort((a, b) => a.at - b.at || (a.kind === "out" ? 1 : -1));
   // drop trips within 10 min of another
-  blocks = blocks.filter((b, i, arr) => b.kind !== "out" || !arr.slice(0, i).some((p) => p.kind === "out" && b.at - p.at < 10 * MIN));
+  if (!custom) blocks = blocks.filter((b, i, arr) => b.kind !== "out" || !arr.slice(0, i).some((p) => p.kind === "out" && b.at - p.at < 10 * MIN));
 
   // Mark what is done from today's log: each logged entry is matched to the nearest planned block of its kind,
   // so ticking something early or late still counts. A block remembers its entry (eventId) so it can be unticked.
@@ -151,5 +164,5 @@ export function dayPlan(c) {
       if (best) { best.done = true; best.eventId = e.id ?? null; break; }
     }
   }
-  return { stage: stage.id, weeks: Math.floor(weeks), awakeMins: shp.awakeMins, napMins: shp.napMins, sleepHours: stage.sleepHours, blocks };
+  return { stage: stage.id, custom, weeks: Math.floor(weeks), awakeMins: shp.awakeMins, napMins: shp.napMins, sleepHours: stage.sleepHours, blocks };
 }
