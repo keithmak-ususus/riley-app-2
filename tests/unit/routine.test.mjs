@@ -105,3 +105,21 @@ test("wording stays kind", () => {
   const text = JSON.stringify([8, 13, 20, 30].map((w) => dayPlan(day(w)).blocks));
   assert.doesNotMatch(text, /\b(bad|naughty|no!|punish)\b/i);
 });
+
+test("a tick made early still counts, and a block remembers its entry", () => {
+  const c = day(10), planned = dayPlan(c), meal = planned.blocks.filter((b) => b.kind === "meal")[1];
+  const events = [{ id: "m1", type: "meal", at: meal.at - 60 * MIN }];
+  const p = dayPlan({ ...c, events });
+  const hit = p.blocks.filter((b) => b.kind === "meal").find((b) => b.done);
+  assert.ok(hit, "an early meal is matched to a meal block");
+  assert.equal(hit.eventId, "m1");
+  assert.equal(p.blocks.filter((b) => b.kind === "meal" && b.done).length, 1, "one entry ticks one block");
+});
+
+test("each logged entry ticks only one block, nearest first", () => {
+  const c = day(10), out = dayPlan(c).blocks.filter((b) => b.kind === "out");
+  const events = [{ id: "a", type: "wee", at: out[1].at }, { id: "b", type: "poo", at: out[1].at + 5 * MIN }];
+  const done = dayPlan({ ...c, events }).blocks.filter((b) => b.kind === "out" && b.done);
+  assert.equal(done.length, 2);
+  assert.deepEqual(done.map((b) => b.eventId).sort(), ["a", "b"]);
+});
