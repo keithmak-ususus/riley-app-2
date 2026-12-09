@@ -1,7 +1,8 @@
-import { openStore, DEMO } from "./store.js?v=6b1355a7";
-import { defaults } from "./config.js?v=6b1355a7";
-import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=6b1355a7";
-import { compressPhoto } from "./photos.js?v=6b1355a7";
+import { openStore, DEMO } from "./store.js?v=898592ef";
+import { defaults } from "./config.js?v=898592ef";
+import { dayPlan } from "./routine.js?v=898592ef";
+import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=898592ef";
+import { compressPhoto } from "./photos.js?v=898592ef";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -620,6 +621,27 @@ function renderCoach() {
 }
 
 // =====================================================================
+// Suggested routine (routine.js): the day from wake-up to bed, adjusted to what has been logged
+// =====================================================================
+let routineFull = false;
+const ROUTINE_ICON = { out: "🚪", meal: "🍽️", train: "🎯", play: "🎾", walk: "🦮", nap: "😴", bed: "🌙" };
+function renderRoutine() {
+  const wrap = $("#routineWrap"), now = Date.now();
+  if (!wrap) return;
+  const p = dayPlan({ now, dob: dob(), wake: shared.wakeTime || "06:30", bed: shared.bedtime || "22:00", mealsPerDay: +shared.mealsPerDay || 0,
+    weeIntervalMin: +shared.weeIntervalMin || 60, events, walksFrom: shared.walksFrom ? new Date(shared.walksFrom + "T00:00").getTime() : null });
+  const row = (b) => `<div class="rrow${b.done ? " done" : ""}${b.at < now - 15 * 6e4 && !b.done ? " past" : ""}">
+    <span class="t">${hm(b.at)}</span><span class="ic" aria-hidden="true">${ROUTINE_ICON[b.kind] || ""}</span>
+    <span class="what">${esc(b.title)}${b.hint ? `<small>${esc(b.hint)}</small>` : ""}</span>${b.done ? `<span class="tick" aria-label="Done">✓</span>` : ""}</div>`;
+  const nextUp = p.blocks.filter((b) => (b.until || b.at) >= now - 5 * 6e4 && !b.done);
+  $("#routineList").innerHTML = (routineFull ? p.blocks : nextUp.slice(0, 4)).map(row).join("") || `<div class="empty">Done for today</div>`;
+  $("#routineMore").textContent = routineFull ? "Show next only" : "Full day";
+  $("#routineMeta").textContent = `${p.stage} · awake about ${p.awakeMins} min`;
+  $("#consoleRoutine").innerHTML = nextUp.slice(0, 2).map(row).join("");
+}
+$("#routineMore").onclick = () => { routineFull = !routineFull; renderRoutine(); };
+
+// =====================================================================
 // Main render
 // =====================================================================
 function render() {
@@ -688,7 +710,7 @@ function render() {
   const av = $("#hdrPhoto");
   if (latest?.thumb) { if (av.src !== latest.thumb) av.src = latest.thumb; av.classList.remove("hidden"); } else av.classList.add("hidden");
 
-  renderToday(); renderCoach(); renderUpcoming(); renderGuide();
+  renderToday(); renderRoutine(); renderCoach(); renderUpcoming(); renderGuide();
   fitCarousel();
 }
 
@@ -1127,7 +1149,7 @@ function fillSettings() {
   $("#sDog").value = shared.dogName; $("#sDob").value = shared.birthDate; $("#sArr").value = shared.arrivalDate || "";
   $("#sSize").value = shared.adultSize || "medium";
   $("#sMeals").value = shared.mealsPerDay; $("#sGrams").value = shared.dailyGrams || "";
-  $("#sInt").value = shared.weeIntervalMin; $("#sBed").value = shared.bedtime || "22:00";
+  $("#sInt").value = shared.weeIntervalMin; $("#sBed").value = shared.bedtime || "22:00"; $("#sWake").value = shared.wakeTime || "06:30"; $("#sWalks").value = shared.walksFrom || "";
   $("#sWorm").value = shared.intervals.worming; $("#sFlea").value = shared.intervals.flea;
   const ph = shared.ownerPhones || [];
   $("#sFood").value = shared.foodBrand || ""; $("#sMealTimes").value = shared.mealTimes || "";
@@ -1149,7 +1171,7 @@ $("#sSave").onclick = async () => {
   const patch = {
     members: newMembers, dogName: $("#sDog").value.trim() || "Riley", birthDate: $("#sDob").value, arrivalDate: $("#sArr").value,
     adultSize: $("#sSize").value, mealsPerDay: clamp($("#sMeals").value, 1, 6, 4), dailyGrams: grams,
-    weeIntervalMin: clamp($("#sInt").value, 15, 480, 60), bedtime: $("#sBed").value || "22:00",
+    weeIntervalMin: clamp($("#sInt").value, 15, 480, 60), bedtime: $("#sBed").value || "22:00", wakeTime: $("#sWake").value || "06:30", walksFrom: $("#sWalks").value || "",
     intervals: { worming: clamp($("#sWorm").value, 7, 180, 14), flea: clamp($("#sFlea").value, 7, 180, 30) },
     foodBrand: $("#sFood").value.trim(), mealTimes: $("#sMealTimes").value.trim(),
     vetName: $("#sVet").value.trim(), vetPhone: $("#sVetPh").value.trim(), vetAddress: $("#sVetAddr").value.trim(),
