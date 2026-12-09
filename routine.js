@@ -5,7 +5,7 @@ const MIN = 6e4, WEEK = 7 * 864e5;
 // sleepHours (total per 24h) is a planning assumption that falls with age, within "18–20 h for a young puppy".
 // It needs confirming with the trainer or vet: the plan only says 18–20 h.
 export const STAGES = [
-  { id: "8-12w", from: 8, to: 12, awake: [45, 90], sleepHours: 19, meals: 4, nightToilets: 2, activityMins: 10,
+  { id: "8-12w", from: 8, to: 12, awake: [45, 90], sleepHours: 20, meals: 4, nightToilets: 2, activityMins: 10,
     focus: ["name", "sit (lure)", "crate happy", "handling"] },
   { id: "12-16w", from: 12, to: 16, awake: [90, 120], sleepHours: 17.5, meals: [3, 4], nightToilets: 1, activityMins: 10,
     focus: ["recall in the garden", "down", "settle", "loose lead"] },
