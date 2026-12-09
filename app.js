@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=8485489c";
-import { defaults, vapidKey } from "./config.js?v=8485489c";
-import { dayPlan } from "./routine.js?v=8485489c";
-import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=8485489c";
-import { compressPhoto } from "./photos.js?v=8485489c";
-import { withDefaults } from "./prefs.js?v=8485489c";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=8485489c";
+import { openStore, DEMO } from "./store.js?v=a6017442";
+import { defaults, vapidKey } from "./config.js?v=a6017442";
+import { dayPlan } from "./routine.js?v=a6017442";
+import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=a6017442";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=a6017442";
+import { withDefaults } from "./prefs.js?v=a6017442";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=a6017442";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -1019,18 +1019,47 @@ function photoLabel(p) {
 }
 $("#takePhoto").onclick = () => $("#photoInput").click();
 $("#photoNudge").onclick = () => { showTab("photos"); $("#photoInput").click(); };
+// Saves one photo as the photo for `day` (YYYY-MM-DD). `takenAt` is when it was taken, if known.
+async function savePhoto(file, day, takenAt = Date.now()) {
+  toast("Saving photo…", [], 15000);
+  try {
+    const { full, thumb, w, h } = await compressPhoto(file);
+    await store.setDoc("photoFull", day, { day, full });
+    await store.setDoc("photos", day, { day, thumb, w, h, at: takenAt, by: me });
+    fullCache.delete(day);
+    toast(day === dayKey(Date.now()) ? "Today's photo saved" : `Photo saved for ${fmtDay(new Date(day + "T12:00").getTime())}`);
+  } catch (err) { toast("Couldn't save photo: " + err.message, [], 8000); }
+}
+// Camera: one tap, and it is today's photo.
 $("#photoInput").onchange = async (e) => {
   const file = e.target.files?.[0]; e.target.value = "";
   if (!file) return;
   const day = dayKey(Date.now());
   if (photos.some((p) => p.day === day) && !confirm("Replace today's photo?")) return;
-  toast("Saving photo…", [], 15000);
-  try {
-    const { full, thumb, w, h } = await compressPhoto(file);
-    await store.setDoc("photoFull", day, { day, full });
-    await store.setDoc("photos", day, { day, thumb, w, h, at: Date.now(), by: me });
-    toast("Today's photo saved");
-  } catch (err) { toast("Couldn't save photo: " + err.message, [], 8000); }
+  await savePhoto(file, day);
+};
+// Gallery: the day comes from the photo's own date (EXIF, else the file's date) and can be changed before saving.
+$("#pickPhoto").onclick = () => $("#photoFile").click();
+$("#photoFile").onchange = async (e) => {
+  const file = e.target.files?.[0]; e.target.value = "";
+  if (!file) return;
+  let taken = null;
+  try { taken = exifTakenAt(await file.slice(0, 256 * 1024).arrayBuffer()); } catch {}
+  if (!taken && file.lastModified) taken = file.lastModified;
+  const now = Date.now(), usable = taken && taken <= now && taken >= dob() - DAY;
+  const modal = $("#photoModal"), input = $("#photoDay"), note = $("#photoDayNote"), url = URL.createObjectURL(file);
+  $("#photoPrev").src = url;
+  input.min = dayKey(dob()); input.max = dayKey(now); input.value = dayKey(usable ? taken : now);
+  const upd = () => {
+    const d = input.value, has = photos.some((p) => p.day === d);
+    note.textContent = !d ? "" : has ? "This day already has a photo. Saving replaces it." : usable && d === dayKey(taken) ? "Day taken from the photo's own date." : "";
+    $("#photoSave").disabled = !d;
+  };
+  input.oninput = upd; upd();
+  const close = () => { modal.classList.add("hidden"); URL.revokeObjectURL(url); };
+  $("#photoCancel").onclick = close;
+  $("#photoSave").onclick = async () => { const d = input.value; if (!d) return; close(); await savePhoto(file, d, d === dayKey(taken) ? taken : new Date(d + "T12:00").getTime()); };
+  modal.classList.remove("hidden");
 };
 
 // ---- Display mode (console, view-only): a slow photo carousel next to the status ----
