@@ -13,7 +13,7 @@ web
 - **Family or visitors** (confirmed, details not yet known): may glance at the iPad or log occasionally. How much access they get is undecided.
 
 ## Product Purpose
-A household log for a new puppy (Riley, a male puppy arriving 22 December 2026 at 8 weeks old). It makes the trainer's toilet-training plan easy to follow consistently across two people and a sitter: when the next trip outside is due, what to say, what he ate, how he slept, and what is coming up. Success is fewer accidents, no double-feeding, and nobody having to ask "when did he last go out?".
+A household log for a new puppy (Riley, a male puppy arriving 19 December 2026, about 8 weeks old). It makes the trainer's toilet-training plan easy to follow consistently across two people and a sitter: when the next trip outside is due, what to say, what he ate, how he slept, and what is coming up. Success is fewer accidents, no double-feeding, and nobody having to ask "when did he last go out?".
 
 ## Positioning
 Built around one trainer's specific puppy plan (`GUIDELINES.md`) and one household, not a generic pet tracker. The trip planner, the cues ("Outside", "Busy busy", "Good") and the neutral accident wording come straight from that plan. Logging attributes every action to a person, and a wall console and two phones stay live in sync.
