@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=8485489c";
-import { defaults, vapidKey } from "./config.js?v=8485489c";
-import { dayPlan } from "./routine.js?v=8485489c";
-import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=8485489c";
-import { compressPhoto } from "./photos.js?v=8485489c";
-import { withDefaults } from "./prefs.js?v=8485489c";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=8485489c";
+import { openStore, DEMO } from "./store.js?v=7af21b9b";
+import { defaults, vapidKey } from "./config.js?v=7af21b9b";
+import { dayPlan } from "./routine.js?v=7af21b9b";
+import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=7af21b9b";
+import { compressPhoto } from "./photos.js?v=7af21b9b";
+import { withDefaults } from "./prefs.js?v=7af21b9b";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=7af21b9b";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -428,7 +428,8 @@ async function log(type, at = Date.now()) {
   if (type === "acc_poo") pooPrompt(id, ev, `Logged${when} – no telling off. Enzymatic cleaner, no bleach or ammonia`);
   else if (type.startsWith("acc_")) toast(`Logged${when} – no telling off. Enzymatic cleaner, no bleach or ammonia`, [undo], 8000);
   else if (type === "out") toast(`Logged${when} – supervise closely, try again in 10–15 min`, [undo], 8000);
-  else if (type === "meal") toast(`Meal${ev.grams ? ` · ${ev.grams} g` : ""} logged${when}`, [undo, ["Edit", () => editEntry({ id, ...ev })]], 6000);
+  else if (type === "meal") toast(`Meal${ev.grams ? ` · ${ev.grams} g` : ""} logged${when}`, [undo, ["Edit", () => editEntry({ id, ...ev })],
+    ...(ev.grams ? [] : [["Set grams", () => showTab("settings")]])], 7000);
   else if (isPoo(type)) pooPrompt(id, ev, `${LABEL[type]} logged${when}`);
   else toast(`${LABEL[type]} logged${when}`, [undo]);
 }
@@ -658,25 +659,82 @@ function renderCoach() {
 }
 
 // =====================================================================
-// Suggested routine (routine.js): the day from wake-up to bed, adjusted to what has been logged
+// Suggested routine (routine.js): the day from wake-up to bed, adjusted to what has been logged.
+// Phone: the Day view on the home page (tick things off, which logs the real entry). Console: the next two blocks.
 // =====================================================================
-let routineFull = false;
 const ROUTINE_ICON = { out: "🚪", meal: "🍽️", train: "🎯", play: "🎾", walk: "🦮", nap: "😴", bed: "🌙" };
+const TICKABLE = ["out", "meal", "nap", "train", "play", "walk"];
+function routineHint(b) {
+  const g = b.kind === "meal" && portion() ? `${portion()} g` : "";
+  return [g, b.hint].filter(Boolean).join(" · ");
+}
 function renderRoutine() {
-  const wrap = $("#routineWrap"), now = Date.now();
-  if (!wrap) return;
+  const now = Date.now();
+  if (!$("#dayList")) return;
   const p = dayPlan({ now, dob: dob(), wake: shared.wakeTime || "06:30", bed: shared.bedtime || "22:00", mealsPerDay: +shared.mealsPerDay || 0,
     weeIntervalMin: +shared.weeIntervalMin || 60, events, walksFrom: shared.walksFrom ? new Date(shared.walksFrom + "T00:00").getTime() : null });
-  const row = (b) => `<div class="rrow${b.done ? " done" : ""}${b.at < now - 15 * 6e4 && !b.done ? " past" : ""}">
-    <span class="t">${hm(b.at)}</span><span class="ic" aria-hidden="true">${ROUTINE_ICON[b.kind] || ""}</span>
-    <span class="what">${esc(b.title)}${b.hint ? `<small>${esc(b.hint)}</small>` : ""}</span>${b.done ? `<span class="tick" aria-label="Done">✓</span>` : ""}</div>`;
   const nextUp = p.blocks.filter((b) => (b.until || b.at) >= now - 5 * 6e4 && !b.done);
-  $("#routineList").innerHTML = (routineFull ? p.blocks : nextUp.slice(0, 4)).map(row).join("") || `<div class="empty">Done for today</div>`;
-  $("#routineMore").textContent = routineFull ? "Show next only" : "Full day";
-  $("#routineMeta").textContent = `${p.stage} · awake about ${p.awakeMins} min`;
-  $("#consoleRoutine").innerHTML = nextUp.slice(0, 2).map(row).join("");
+  $("#consoleRoutine").innerHTML = nextUp.slice(0, 2).map((b) => `<div class="rrow"><span class="t">${hm(b.at)}</span><span class="ic" aria-hidden="true">${ROUTINE_ICON[b.kind] || ""}</span>
+    <span class="what">${esc(b.title)}${routineHint(b) ? `<small>${esc(routineHint(b))}</small>` : ""}</span></div>`).join("");
+  if (logView !== "day" || isConsole()) return;
+  $("#dayMeta").textContent = `${p.stage} · awake about ${p.awakeMins} min`;
+  const list = $("#dayList"); list.innerHTML = "";
+  const nowAt = p.blocks.findIndex((b) => b.at > now), first = nextUp.find((b) => TICKABLE.includes(b.kind));
+  let hour = -1;
+  const marker = () => { const m = document.createElement("div"); m.className = "dnow"; m.textContent = `Now ${hm(now)}`; list.append(m); };
+  p.blocks.forEach((b, i) => {
+    if (i === nowAt) marker();
+    const hr = new Date(b.at).getHours();
+    if (hr !== hour) { hour = hr; const hd = document.createElement("div"); hd.className = "dhour"; hd.textContent = `${String(hr).padStart(2, "0")}:00`; list.append(hd); }
+    const row = document.createElement("div"); row.className = "drow" + (b.done ? " done" : "") + (b === first ? " next" : "");
+    const hint = routineHint(b);
+    row.innerHTML = `<span class="t">${hm(b.at)}</span><span class="ic" aria-hidden="true">${ROUTINE_ICON[b.kind] || ""}</span>
+      <span class="what">${esc(b.title)}${hint ? `<small>${esc(hint)}</small>` : ""}</span>`;
+    if (TICKABLE.includes(b.kind)) {
+      const t = document.createElement("button"); t.className = "dtick"; t.textContent = b.done ? "✓" : "";
+      t.setAttribute("role", "checkbox"); t.setAttribute("aria-checked", b.done ? "true" : "false"); t.setAttribute("aria-label", `${b.title} at ${hm(b.at)}`);
+      t.onclick = () => dayTick(b);
+      const sleeping = b.kind === "nap" && b.done && isAsleep() && b.eventId && b.eventId === last("sleep", "wake")?.id;
+      if (sleeping) { const w = document.createElement("button"); w.className = "dwoke"; w.textContent = "Woke up"; w.onclick = () => log("wake"); row.append(w); }
+      row.append(t);
+    } else { const g = document.createElement("span"); g.className = "dgap"; row.append(g); }
+    list.append(row);
+  });
+  if (nowAt < 0) marker();
 }
-$("#routineMore").onclick = () => { routineFull = !routineFull; renderRoutine(); };
+// What happened on a trip outside: resolves to "wee" | "poo" | "out", or null if cancelled.
+function askOutcome() {
+  return new Promise((resolve) => {
+    const modal = $("#outModal"), done = (v) => { modal.classList.add("hidden"); resolve(v); };
+    $("#outGrid").onclick = (e) => { const t = e.target.closest("button")?.dataset.t; if (t) done(t); };
+    $("#outCancel").onclick = () => done(null);
+    modal.classList.remove("hidden");
+  });
+}
+// A tick logs the real entry, so the timeline, counts, trip timer and reminders stay in step.
+async function dayTick(b) {
+  if (b.done) return dayUntick(b);
+  if (b.kind === "out") { const t = await askOutcome(); return t && log(t); }
+  if (b.kind === "meal") return log("meal");
+  if (b.kind === "nap") return log(isAsleep() ? "wake" : "sleep");
+  return log(b.kind === "walk" ? "walk" : "play");
+}
+async function dayUntick(b) {
+  const ev = events.find((e) => e.id === b.eventId); if (!ev) return;
+  await store.remove("events", ev.id);
+  const { id, ...rest } = ev;
+  toast(`${LABEL[ev.type] || "Entry"} removed`, [["Undo", () => store.add("events", rest)]]);
+}
+let logView = ls.get("riley:logView", "log") === "day" ? "day" : "log";
+function setLogView(v) {
+  logView = v; ls.set("riley:logView", v);
+  $("#log").classList.toggle("day", v === "day");
+  document.querySelectorAll("#logSeg button").forEach((b) => { const on = b.dataset.v === v; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+  renderRoutine();
+  if (v === "day" && !isConsole()) $("#dayList .dnow")?.scrollIntoView({ block: "center" });
+}
+$("#logSeg").onclick = (e) => { const b = e.target.closest("button"); if (b) setLogView(b.dataset.v); };
+setLogView(logView);
 
 // =====================================================================
 // Main render
