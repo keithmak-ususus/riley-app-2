@@ -10,6 +10,10 @@ export const firebaseConfig = {
   measurementId: "G-N5DHL78REP",
 };
 
+// Web push key for phone reminders (Firebase console → Project settings → Cloud Messaging → Web Push certificates →
+// Generate key pair, then paste the public key here). It is public by design, not a secret. See the README.
+export const vapidKey = "BC_y1tTYCPBcLKJGIbAYzxUGlpe0Eb-bxOpuTAHbq5VLUXWwiMkl_0tDJ4P8H9RTXdyEDzunMNa_1oQEjrJSIh8";
+
 // Defaults – all editable later in the app's Settings.
 export const defaults = {
   dogName: "Riley",
