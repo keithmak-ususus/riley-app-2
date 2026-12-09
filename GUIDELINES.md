@@ -77,7 +77,7 @@ These are general guidance. A vet's advice always wins.
 - **Toilet interval stretching:** only after 3 accident-free days, in 15-minute steps, capped by the rule of thumb of "age in months + 1 hours". Check with Kate.
 
 ## 7. Suggested daily routine (`routine.js`)
-Age bands, based on Kennel Club puppy guidance (8–12 w, 12–16 w, 4–6 m, 6 m+) set the awake window, naps, meals, night toilet trips and training focus. Sleep is 18–20 h for a young puppy; the app lowers the assumed total as he grows (19, 17.5, 16, 14 h). **These sleep totals are a planning assumption: confirm with Kate or the vet.**
+Age bands, based on Royal Kennel Club puppy guidance (8–12 w, 12–16 w, 4–6 m, 6 m+) set the awake window, naps, meals, night toilet trips and training focus. Sleep is 18–20 h for a young puppy; the app lowers the assumed total as he grows (19, 17.5, 16, 14 h). **These sleep totals are a planning assumption: confirm with Kate or the vet.**
 - Toilet trips follow section 1, not the plan's wider ranges: hourly while awake (`weeIntervalMin`), 15 min after a meal (the plan says 20), 10 min after play. Stretching the interval stays a manual choice after 3 accident-free days.
 - No exercise within 30 min of a meal. Exercise per session is about 5 min per month of age, at most two sessions a day, and walks only appear once `walksFrom` (set from the vet) has passed.
 - Night: bed or crate in your room, door open at first.
