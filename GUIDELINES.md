@@ -2,7 +2,7 @@
 
 This file is the source of truth for how the app behaves. It summarises Riley's puppy plan from his trainer. The original PDF is kept privately, not in this repo. When a feature touches toilet training, crate training or behaviour, follow these rules. If a requested change conflicts with them, flag it rather than silently changing the behaviour.
 
-Riley: male, 8 weeks old on arrival (22 Dec 2026).
+Riley: male, born 19 Oct 2026, arrives 19 Dec 2026 (about 8 weeks 5 days old).
 
 ## 1. Toilet training (implemented)
 

@@ -14,7 +14,7 @@ export const firebaseConfig = {
 export const defaults = {
   dogName: "Riley",
   birthDate: "2026-10-19",
-  arrivalDate: "2026-12-22",
+  arrivalDate: "2026-12-19",
   adultSize: "medium",       // toy | small | medium | large | giant – tunes the meal advice
   mealsPerDay: 4,
   dailyGrams: 0,             // daily food allowance from the bag's feeding guide (0 = not set yet)
