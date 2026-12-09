@@ -225,6 +225,8 @@ body:not(.console):not(.sitter) #log.day > :not(#logSeg):not(#dayView) { display
 .dnow::after { content: ""; flex: 1; height: 2px; background: var(--accent); border-radius: 2px; }
 .outGrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 12px; }
 .outGrid button { min-height: 64px; border-radius: var(--r-ctl-lg); background: var(--bg); border: 1.5px solid var(--line); font-weight: 650; font-size: 15px; }
+.vh { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
+label.filebtn { display: flex; align-items: center; justify-content: center; min-height: 44px; width: 100%; box-sizing: border-box; cursor: pointer; }
 .moretip { display: block; min-height: 44px; padding: 0 4px; background: none; border: 0; text-align: left; color: var(--accent); font-weight: 650; font-size: 14px; }
 .hist { margin-top: 10px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 15px; min-height: 44px; }
@@ -598,9 +600,11 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <h2 class="first-h2">Photo a day</h2>
       <div class="card">
         <button class="btn" id="takePhoto" style="width:100%">📸 Take today's photo</button>
-        <button class="btn ghost" id="pickPhoto" style="width:100%;margin-top:8px">🖼️ Choose from gallery</button>
+        <label class="btn ghost filebtn" for="photoFile" style="margin-top:8px">🖼️ Choose from gallery</label>
+        <label class="btn ghost filebtn" for="photoUpload" style="margin-top:8px">📁 Upload a file</label>
         <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden">
-        <input type="file" id="photoFile" accept="image/*" class="hidden">
+        <input type="file" id="photoFile" accept="image/*" class="vh">
+        <input type="file" id="photoUpload" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" class="vh">
         <div class="muted" style="font-size:13px;margin-top:8px">Same spot, side-on, at his eye level.</div>
         <div class="two form" id="photoTools">
           <button class="btn ghost small" id="playLapse">▶︎ Timelapse</button>
@@ -748,6 +752,20 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
+<div class="modal hidden" id="mealModal" role="dialog" aria-label="How much did he eat?">
+  <div class="box">
+    <h3>How much did he eat?</h3>
+    <div class="counts" id="mealStats" style="margin-top:10px"></div>
+    <div class="field" style="margin-top:12px"><label for="mealG">Grams fed</label><input id="mealG" type="number" inputmode="numeric" min="0" max="1000"></div>
+    <div class="outGrid" id="mealQuick" style="grid-template-columns:1fr 1fr;margin-top:0"></div>
+    <div class="muted" id="mealAfter" style="font-size:14px;min-height:20px;margin-top:8px"></div>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn ghost" id="mealCancel" style="flex:1">Cancel</button>
+      <button class="btn" id="mealSave" style="flex:1">Save</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal hidden" id="photoModal" role="dialog" aria-label="Save photo">
   <div class="box">
     <h3>Save this photo</h3>
@@ -819,6 +837,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=8e26bd53"></script>
+<script type="module" src="app.js?v=0a2798bf"></script>
 </body>
 </html>
