@@ -13,7 +13,7 @@ export const firebaseConfig = {
 // Defaults – all editable later in the app's Settings.
 export const defaults = {
   dogName: "Riley",
-  birthDate: "2026-10-27",   // 8 weeks old on arrival
+  birthDate: "2026-10-19",
   arrivalDate: "2026-12-22",
   adultSize: "medium",       // toy | small | medium | large | giant – tunes the meal advice
   mealsPerDay: 4,

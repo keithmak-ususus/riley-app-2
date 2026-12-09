@@ -1,8 +1,8 @@
-import { openStore, DEMO } from "./store.js?v=e3916be9";
-import { defaults } from "./config.js?v=e3916be9";
-import { dayPlan } from "./routine.js?v=e3916be9";
-import { coach, NAME_LEVELS, SOCIAL_ITEMS } from "./coach.js?v=e3916be9";
-import { compressPhoto } from "./photos.js?v=e3916be9";
+import { openStore, DEMO } from "./store.js?v=7d2a671f";
+import { defaults } from "./config.js?v=7d2a671f";
+import { dayPlan } from "./routine.js?v=7d2a671f";
+import { coach, NAME_LEVELS, SOCIAL_ITEMS } from "./coach.js?v=7d2a671f";
+import { compressPhoto } from "./photos.js?v=7d2a671f";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },

@@ -1,5 +1,5 @@
 // Suggested daily routine: pure, no DOM or storage. dayPlan(ctx) → { stage, awakeMins, napMins, blocks: [...] }.
-// Age bands come from Riley's puppy plan. Toilet rules follow GUIDELINES.md (see the comments at each rule).
+// Age bands come from the Kennel Club's puppy guidance (via Riley's plan). Toilet rules follow GUIDELINES.md (see the comments at each rule).
 const MIN = 6e4, WEEK = 7 * 864e5;
 
 // sleepHours (total per 24h) is a planning assumption that falls with age, within "18–20 h for a young puppy".
