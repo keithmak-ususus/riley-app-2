@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=b8ea8390";
-import { defaults, vapidKey } from "./config.js?v=b8ea8390";
-import { dayPlan } from "./routine.js?v=b8ea8390";
-import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=b8ea8390";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=b8ea8390";
-import { withDefaults } from "./prefs.js?v=b8ea8390";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=b8ea8390";
+import { openStore, DEMO } from "./store.js?v=6ebc0942";
+import { defaults, vapidKey } from "./config.js?v=6ebc0942";
+import { dayPlan } from "./routine.js?v=6ebc0942";
+import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=6ebc0942";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=6ebc0942";
+import { withDefaults } from "./prefs.js?v=6ebc0942";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=6ebc0942";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -415,12 +415,12 @@ function pooPrompt(id, ev, msg) {
 }
 const portion = () => (shared.dailyGrams ? Math.round(shared.dailyGrams / Math.max(1, shared.mealsPerDay || 4)) : 0);
 
-async function log(type, at = Date.now()) {
+async function log(type, at = Date.now(), grams) {
   const by = await who(`${LABEL[type]} – who's logging?`);
   if (by === null) return;
   const ev = { type, at, by };
   if (store.user()) ev.byUid = store.user().uid;   // lets a sitter edit or undo only their own entries
-  if (type === "meal" && portion()) ev.grams = portion();
+  if (type === "meal") { const g = grams !== undefined ? grams : portion(); if (g > 0) ev.grams = g; }
   const id = await store.add("events", ev);
   navigator.vibrate?.(30);
   const undo = ["Undo", () => store.remove("events", id)];
@@ -711,11 +711,34 @@ function askOutcome() {
     modal.classList.remove("hidden");
   });
 }
+// How much did he eat? Shows today's target, what has been fed and what is left. Resolves to grams (0 = not recorded) or null if cancelled.
+function askMeal() {
+  return new Promise((resolve) => {
+    const modal = $("#mealModal"), input = $("#mealG"), after = $("#mealAfter");
+    const target = +shared.dailyGrams || 0, usual = portion();
+    const fed = today().filter((e) => e.type === "meal").reduce((s, e) => s + (e.grams || 0), 0), left = Math.max(0, target - fed);
+    $("#mealStats").innerHTML = target
+      ? [["Target", `${target} g`], ["Fed", `${fed} g`], ["Left", `${left} g`]].map(([l, v]) => `<span class="chip">${l} <b>${v}</b></span>`).join("")
+      : `<span class="chip">Fed today <b>${fed} g</b></span>`;
+    input.value = usual ? (target && left && left < usual ? left : usual) : "";
+    const q = $("#mealQuick"); q.innerHTML = "";
+    for (const [label, g] of [["Usual", usual], ["Half", Math.round(usual / 2)]]) if (g) { const b = document.createElement("button"); b.type = "button"; b.textContent = `${label} · ${g} g`; b.onclick = () => { input.value = g; upd(); }; q.append(b); }
+    const upd = () => {
+      const v = +input.value || 0;
+      after.textContent = !target ? "Set daily food in Settings to see a target." : target - fed - v >= 0 ? `${target - fed - v} g left after this meal` : `${fed + v - target} g over today's target`;
+    };
+    input.oninput = upd; upd();
+    const done = (v) => { modal.classList.add("hidden"); resolve(v); };
+    $("#mealCancel").onclick = () => done(null);
+    $("#mealSave").onclick = () => done(Math.max(0, Math.round(+input.value || 0)));
+    modal.classList.remove("hidden"); input.focus();
+  });
+}
 // A tick logs the real entry, so the timeline, counts, trip timer and reminders stay in step.
 async function dayTick(b) {
   if (b.done) return dayUntick(b);
   if (b.kind === "out") { const t = await askOutcome(); return t && log(t); }
-  if (b.kind === "meal") return log("meal");
+  if (b.kind === "meal") { const g = await askMeal(); return g === null ? undefined : log("meal", Date.now(), g); }
   if (b.kind === "nap") return log(isAsleep() ? "wake" : "sleep");
   return log(b.kind === "walk" ? "walk" : "play");
 }
@@ -1097,28 +1120,31 @@ $("#photoInput").onchange = async (e) => {
   await savePhoto(file, day);
 };
 // Gallery: the day comes from the photo's own date (EXIF, else the file's date) and can be changed before saving.
-$("#pickPhoto").onclick = () => $("#photoFile").click();
-$("#photoFile").onchange = async (e) => {
+async function pickedPhoto(e) {
   const file = e.target.files?.[0]; e.target.value = "";
   if (!file) return;
-  let taken = null;
-  try { taken = exifTakenAt(await file.slice(0, 256 * 1024).arrayBuffer()); } catch {}
-  if (!taken && file.lastModified) taken = file.lastModified;
-  const now = Date.now(), usable = taken && taken <= now && taken >= dob() - DAY;
-  const modal = $("#photoModal"), input = $("#photoDay"), note = $("#photoDayNote"), url = URL.createObjectURL(file);
-  $("#photoPrev").src = url;
-  input.min = dayKey(dob()); input.max = dayKey(now); input.value = dayKey(usable ? taken : now);
-  const upd = () => {
-    const d = input.value, has = photos.some((p) => p.day === d);
-    note.textContent = !d ? "" : has ? "This day already has a photo. Saving replaces it." : usable && d === dayKey(taken) ? "Day taken from the photo's own date." : "";
-    $("#photoSave").disabled = !d;
-  };
-  input.oninput = upd; upd();
-  const close = () => { modal.classList.add("hidden"); URL.revokeObjectURL(url); };
-  $("#photoCancel").onclick = close;
-  $("#photoSave").onclick = async () => { const d = input.value; if (!d) return; close(); await savePhoto(file, d, d === dayKey(taken) ? taken : new Date(d + "T12:00").getTime()); };
-  modal.classList.remove("hidden");
-};
+  try {
+    let taken = null;
+    try { taken = exifTakenAt(await file.slice(0, 256 * 1024).arrayBuffer()); } catch {}
+    if (!taken && file.lastModified) taken = file.lastModified;
+    const now = Date.now(), usable = taken && taken <= now && taken >= dob() - DAY;
+    const modal = $("#photoModal"), input = $("#photoDay"), note = $("#photoDayNote"), url = URL.createObjectURL(file);
+    $("#photoPrev").src = url;
+    input.min = dayKey(dob()); input.max = dayKey(now); input.value = dayKey(usable ? taken : now);
+    const upd = () => {
+      const d = input.value, has = photos.some((p) => p.day === d);
+      note.textContent = !d ? "" : has ? "This day already has a photo. Saving replaces it." : usable && d === dayKey(taken) ? "Day taken from the photo's own date." : "";
+      $("#photoSave").disabled = !d;
+    };
+    input.oninput = upd; upd();
+    const close = () => { modal.classList.add("hidden"); URL.revokeObjectURL(url); };
+    $("#photoCancel").onclick = close;
+    $("#photoSave").onclick = async () => { const d = input.value; if (!d) return; close(); await savePhoto(file, d, d === dayKey(taken) ? taken : new Date(d + "T12:00").getTime()); };
+    modal.classList.remove("hidden");
+  } catch (err) { toast("Couldn't open that photo: " + (err.message || err), [], 8000); }
+}
+$("#photoFile").onchange = pickedPhoto;
+$("#photoUpload").onchange = pickedPhoto;
 
 // ---- Display mode (console, view-only): a slow photo carousel next to the status ----
 const isDisplay = () => document.body.classList.contains("display");
