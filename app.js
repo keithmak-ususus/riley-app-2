@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=b8ea8390";
-import { defaults, vapidKey } from "./config.js?v=b8ea8390";
-import { dayPlan } from "./routine.js?v=b8ea8390";
-import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=b8ea8390";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=b8ea8390";
-import { withDefaults } from "./prefs.js?v=b8ea8390";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=b8ea8390";
+import { openStore, DEMO } from "./store.js?v=8e26bd53";
+import { defaults, vapidKey } from "./config.js?v=8e26bd53";
+import { dayPlan } from "./routine.js?v=8e26bd53";
+import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=8e26bd53";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=8e26bd53";
+import { withDefaults } from "./prefs.js?v=8e26bd53";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=8e26bd53";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -217,9 +217,9 @@ async function saveDevice(token) {
 function renderReminders() {
   const on = !!remId, blocked = store.push.permission() === "denied" && !on;
   $("#remOn").classList.toggle("hidden", on); $("#remPrefs").classList.toggle("hidden", !on);
-  $("#remMsg").textContent = on ? "This device will get the reminders you choose. Quiet hours use UK time, and reminders can arrive a few minutes late."
-    : blocked ? "Notifications are blocked for this site. Allow them in your browser or phone settings, then try again."
-    : "Get a nudge when a trip outside is due, or a treatment or appointment. Each person chooses what they get on their own phone.";
+  $("#remMsg").textContent = on ? "Reminders for this phone. Quiet hours use UK time."
+    : blocked ? "Notifications are blocked. Allow them in your phone settings."
+    : "Alerts for trips, treatments and appointments. Each phone chooses its own.";
   $("#remTrip").checked = remPrefs.trip; $("#remTreat").checked = remPrefs.treatment; $("#remPhoto").checked = remPrefs.photo;
   $("#remQuiet").checked = remPrefs.quiet.on; $("#remFrom").value = remPrefs.quiet.from; $("#remTo").value = remPrefs.quiet.to;
   $("#remQuietTimes").classList.toggle("hidden", !remPrefs.quiet.on);
@@ -425,9 +425,9 @@ async function log(type, at = Date.now()) {
   navigator.vibrate?.(30);
   const undo = ["Undo", () => store.remove("events", id)];
   const when = Date.now() - at > MIN ? ` at ${hm(at)}` : "";
-  if (type === "acc_poo") pooPrompt(id, ev, `Logged${when} – no telling off. Enzymatic cleaner, no bleach or ammonia`);
-  else if (type.startsWith("acc_")) toast(`Logged${when} – no telling off. Enzymatic cleaner, no bleach or ammonia`, [undo], 8000);
-  else if (type === "out") toast(`Logged${when} – supervise closely, try again in 10–15 min`, [undo], 8000);
+  if (type === "acc_poo") pooPrompt(id, ev, `Logged${when} · no telling off. Enzymatic cleaner only`);
+  else if (type.startsWith("acc_")) toast(`Logged${when} · no telling off. Enzymatic cleaner only`, [undo], 8000);
+  else if (type === "out") toast(`Logged${when} · supervise, try again in 10–15 min`, [undo], 8000);
   else if (type === "meal") toast(`Meal${ev.grams ? ` · ${ev.grams} g` : ""} logged${when}`, [undo, ["Edit", () => editEntry({ id, ...ev })],
     ...(ev.grams ? [] : [["Set grams", () => showTab("settings")]])], 7000);
   else if (isPoo(type)) pooPrompt(id, ev, `${LABEL[type]} logged${when}`);
@@ -618,10 +618,13 @@ function tipCard(s, compact = false) {
   el.className = "tip " + s.level;
   const src = s.source?.url ? `<a href="${esc(s.source.url)}" target="_blank" rel="noopener">${esc(s.source.name)}</a>` : esc(s.source?.name || "");
   const LEVEL = { do: "To do", soon: "Soon", info: "Good to know" };
-  el.innerHTML = `<div class="tiptitle"><h3>${esc(s.title)}</h3><span class="tag ${esc(s.level)}">${LEVEL[s.level] || ""}</span></div><p>${esc(s.body)}</p>` + (compact ? "" :
+  const cut = s.body.search(/[.!?](\s|$)/), first = cut > 0 && !compact ? s.body.slice(0, cut + 1) : s.body, rest = first.length < s.body.length;
+  el.innerHTML = `<div class="tiptitle"><h3>${esc(s.title)}</h3><span class="tag ${esc(s.level)}">${LEVEL[s.level] || ""}</span></div><p>${esc(first)}</p>` + (rest ? `<button class="moretip" aria-expanded="false">More</button>` : "") + (compact ? "" :
     `<div class="foot"><span class="src">${src}</span>
       ${s.action ? `<button class="btn small act-btn">${esc(s.action.label)}</button>` : ""}
       <button class="later">${s.level === "info" ? "Got it" : "Not now"}</button></div>`);
+  const mt = el.querySelector(".moretip");
+  if (mt) mt.onclick = () => { const open = mt.getAttribute("aria-expanded") !== "true"; el.querySelector("p").textContent = open ? s.body : first; mt.textContent = open ? "Less" : "More"; mt.setAttribute("aria-expanded", open); };
   if (!compact) {
     el.querySelector(".later").onclick = () => dismiss(s.id, s.level === "info" ? 3650 : 1);
     const ab = el.querySelector(".act-btn");
@@ -788,12 +791,12 @@ function render() {
 
   // Nudge (toilet first, then feeding)
   const nudge = $("#nudge"); let msg = "", level = "calm", showRoutine = false;
-  if (asleep) msg = `Sleeping since ${hm(ls_.at)} – take ${name} out straight after waking`;
+  if (asleep) msg = `Asleep since ${hm(ls_.at)} · out as soon as he wakes`;
   else if (trip && trip.due <= now) { msg = trip.msg; level = "alert"; showRoutine = true; }
   else if (trip && trip.due - now <= 5 * MIN) { msg = `Out in ${ago(trip.due - now + 59999)} – ${trip.short}`; level = "warn"; }
-  else if (lo?.type === "out" && trip) { msg = `Nothing last time – supervise closely, try again at ${hm(trip.due)}`; level = "warn"; }
-  else if (meals.length > n) { msg = `${meals.length} meals logged today – check nobody's double-fed`; level = "warn"; }
-  else if (meals.length < n && h >= 7 && h < 21 && lm && now - lm.at > 4 * 3600e3) { msg = `Last meal ${ago(now - lm.at)} ago – next one due?`; level = "warn"; }
+  else if (lo?.type === "out" && trip) { msg = `Nothing last time · supervise, try again ${hm(trip.due)}`; level = "warn"; }
+  else if (meals.length > n) { msg = `${meals.length} meals logged today · double-fed?`; level = "warn"; }
+  else if (meals.length < n && h >= 7 && h < 21 && lm && now - lm.at > 4 * 3600e3) { msg = `Last meal ${ago(now - lm.at)} ago · next due?`; level = "warn"; }
   else msg = trip ? `All good · next trip out ${hm(trip.due)} (${trip.short})` : `Log ${name}'s first trip outside to start the timer`;
   nudge.textContent = msg; nudge.className = "nudge " + level;
   $("#routine").classList.toggle("hidden", !showRoutine);
@@ -1027,7 +1030,7 @@ async function socialTick(item, rows) {
   const e = await store.add("training", { skill: "social", item, reaction: "happy", at: Date.now(), by: me });
   const id = e?.id || e;
   toast(`😊 ${item} – ticked${rows.length ? ` (${rows.length + 1}×)` : ""}`, [
-    ["Unsure", async () => { if (id) { await store.update("training", id, { reaction: "unsure" }); toast("Logged – go slower next time: more distance, pair with food", [], 7000); } }],
+    ["Unsure", async () => { if (id) { await store.update("training", id, { reaction: "unsure" }); toast("Go slower next time: more distance, add food", [], 7000); } }],
     ["Undo", () => id && store.remove("training", id)],
   ], 6000);
 }
@@ -1040,7 +1043,7 @@ async function socialUntick(item, rows) {
 $("#nameScores").onclick = async (e) => {
   const s = e.target.closest("button")?.dataset.s; if (s === undefined) return;
   await store.add("training", { skill: "name", score: +s, level: shared.train?.nameLevel || 0, at: Date.now(), by: me });
-  toast(+s === 5 ? "5/5 – brilliant! Check the suggestion to level up" : `${s}/5 logged`);
+  toast(+s === 5 ? "5/5! Check the tip to level up" : `${s}/5 logged`);
 };
 $("#crateLog").onclick = async () => {
   const m = Math.round(+$("#crateMin").value); if (!(m > 0)) return;
