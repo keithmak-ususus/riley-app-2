@@ -1,0 +1,151 @@
+// Suggested daily routine: pure, no DOM or storage. dayPlan(ctx) → { stage, awakeMins, napMins, blocks: [...] }.
+// Age bands come from Riley's puppy plan. Toilet rules follow GUIDELINES.md (see the comments at each rule).
+const MIN = 6e4, WEEK = 7 * 864e5;
+
+// sleepHours (total per 24h) is a planning assumption that falls with age, within "18–20 h for a young puppy".
+// It needs confirming with the trainer or vet: the plan only says 18–20 h.
+export const STAGES = [
+  { id: "8-12w", from: 8, to: 12, awake: [45, 90], sleepHours: 19, meals: 4, nightToilets: 2, activityMins: 10,
+    focus: ["name", "sit (lure)", "crate happy", "handling"] },
+  { id: "12-16w", from: 12, to: 16, awake: [90, 120], sleepHours: 17.5, meals: [3, 4], nightToilets: 1, activityMins: 10,
+    focus: ["recall in the garden", "down", "settle", "loose lead"] },
+  { id: "4-6m", from: 16, to: 26, awake: [120, 180], sleepHours: 16, meals: [2, 3], nightToilets: 0, activityMins: 10,
+    focus: ["recall on lead", "stay", "leave it"] },
+  { id: "6m+", from: 26, to: 52, awake: [180, 240], sleepHours: 14, meals: 2, nightToilets: 0, activityMins: 15,
+    focus: ["off-lead recall", "distance stays"] },
+];
+const EXERCISE_MINS_PER_MONTH = 5, MAX_EXERCISE_SESSIONS = 2;   // per session, from the plan
+const AFTER_MEAL = 15, AFTER_PLAY = 10;                         // GUIDELINES.md §1 (the plan's 20 min is rounded up there)
+
+export function stageFor(weeks) {
+  const w = Math.max(STAGES[0].from, weeks);
+  return STAGES.find((s) => w >= s.from && w < s.to) || STAGES[STAGES.length - 1];
+}
+const mid = ([a, b]) => (a + b) / 2;
+const at = (day0, hhmm, fallback) => {
+  const [h, m] = String(hhmm || fallback).split(":").map(Number);
+  return day0 + ((h || 0) * 60 + (m || 0)) * MIN;
+};
+
+// Awake windows and nap lengths for the day: the largest number of windows that keeps each inside the age band.
+export function shape(stage, dayMins) {
+  const nightMins = 1440 - dayMins, sleepDay = Math.max(0, stage.sleepHours * 60 - nightMins);
+  const awakeTotal = Math.max(30, dayMins - sleepDay);
+  let n = 1;
+  for (let k = 1; k <= 12; k++) { const a = awakeTotal / k; if (a >= stage.awake[0] && a <= stage.awake[1]) n = k; }
+  if (!(awakeTotal / n >= stage.awake[0] && awakeTotal / n <= stage.awake[1])) n = Math.max(1, Math.round(awakeTotal / mid(stage.awake)));
+  const naps = n - 1;
+  return { windows: n, awakeMins: Math.round(awakeTotal / n), napMins: naps ? Math.round(sleepDay / naps) : 0 };
+}
+
+function mealsFor(stage, mealsPerDay) {
+  return Math.max(1, Math.round(mealsPerDay || [].concat(stage.meals).slice(-1)[0]));
+}
+
+// Build blocks from an awake start to bedtime. `mealsLeft` meals are spread evenly, last one 3 h before bed.
+function build(c, stage, shp, start, bedAt, mealsLeft, firstWindow) {
+  const blocks = [], push = (b) => blocks.push({ until: b.at, ...b });
+  const wins = [];
+  for (let t = start; t < bedAt - 10 * MIN;) {
+    const end = Math.min(t + shp.awakeMins * MIN, bedAt);
+    wins.push({ start: t, end, last: end >= bedAt }); t = end + shp.napMins * MIN;
+  }
+  // meal times: evenly spaced targets, each moved to the nearest moment he is awake (never during a nap)
+  const lastMeal = bedAt - 3 * 60 * MIN, first = start + 20 * MIN, mealAt = [];
+  for (let i = 0; i < mealsLeft; i++) {
+    const target = mealsLeft === 1 ? first : first + (i * (Math.max(first, lastMeal) - first)) / (mealsLeft - 1);
+    let best = null;
+    for (const w of wins) {
+      const lo = w.start + 5 * MIN, hi = Math.max(lo, w.end - 30 * MIN), t = Math.min(hi, Math.max(lo, target));
+      if (mealAt.some((m) => Math.abs(m - t) < 60 * MIN)) continue;
+      if (!best || Math.abs(t - target) < Math.abs(best - target)) best = t;
+    }
+    if (best != null) mealAt.push(Math.round(best / (5 * MIN)) * 5 * MIN);
+  }
+  const ageMonths = c.weeks / 4.345, walkMins = Math.round(ageMonths * EXERCISE_MINS_PER_MONTH);
+  const walking = c.walksFrom != null && c.now >= c.walksFrom;
+  let sessions = 0;
+  const focus = stage.focus[Math.floor(c.day0 / 864e5) % stage.focus.length];
+  wins.forEach((w, j) => {
+    const len = (w.end - w.start) / MIN;
+    let t = w.start;
+    push({ at: t, kind: "out", title: j === 0 && firstWindow ? "Wake up, then out" : "Out for a wee", hint: "“Outside”, then “Busy busy”" });
+    let free = 5;
+    const here = mealAt.filter((m) => m >= w.start && m < w.end).sort((a, b) => a - b);
+    for (const m of here) {
+      push({ at: m, kind: "meal", title: "Meal", hint: "In the playpen" });
+      push({ at: m + AFTER_MEAL * MIN, kind: "out", title: "Out after eating", hint: "" });
+      free = Math.max(free, (m - w.start) / MIN + AFTER_MEAL + 15);   // no exercise just after eating
+    }
+    const act = stage.activityMins;
+    if (free + act + AFTER_PLAY + 5 <= len - (w.last ? 0 : 10)) {
+      const mins = Math.min(act, 15);
+      const doTrain = sessions % 2 === 0 || stage.id === "8-12w";
+      const exercise = walking && sessions < MAX_EXERCISE_SESSIONS && !doTrain;
+      push({ at: w.start + free * MIN, until: w.start + (free + mins) * MIN, kind: exercise ? "walk" : doTrain ? "train" : "play",
+        title: exercise ? `Walk, about ${walkMins} min` : doTrain ? `Train: ${focus}` : "Play",
+        hint: exercise ? "Meals not just before or after" : doTrain ? `${mins} min, treats ready` : "Short and calm" });
+      sessions++;
+      push({ at: w.start + (free + mins + AFTER_PLAY) * MIN, kind: "out", title: "Out after play", hint: "" });
+    }
+    if (!w.last) {
+      push({ at: w.end - 10 * MIN, kind: "out", title: "Out, then settle", hint: "Chew or Kong first, crate when tired" });
+      push({ at: w.end, until: w.end + shp.napMins * MIN, kind: "nap", title: "Nap", hint: shp.napMins ? `about ${Math.round(shp.napMins / 6) / 10} h` : "" });
+    } else {
+      push({ at: bedAt - 30 * MIN, kind: "out", title: "Last trip out", hint: "Calm and boring" });
+      push({ at: bedAt, until: bedAt, kind: "bed", title: "Bed", hint: stage.nightToilets ? `Expect ${stage.nightToilets} night trip${stage.nightToilets > 1 ? "s" : ""}: quiet, no play` : "Bed or crate in your room" });
+    }
+  });
+  // household rule: out at least every `weeIntervalMin` while awake
+  const gap = (c.weeIntervalMin || 60) * MIN;
+  for (const w of wins) {
+    const outs = blocks.filter((b) => b.kind === "out" && b.at >= w.start && b.at < w.end).map((b) => b.at).sort((a, b) => a - b);
+    for (let i = 0, prev = w.start; i <= outs.length; i++) {
+      const next = i < outs.length ? outs[i] : w.end - 10 * MIN;
+      for (let t = prev + gap; t < next - 10 * MIN; t += gap) push({ at: t, kind: "out", title: "Out for a wee", hint: "" });
+      prev = next;
+    }
+  }
+  return blocks;
+}
+
+export function dayPlan(c) {
+  const day0 = new Date(c.now).setHours(0, 0, 0, 0), weeks = (c.now - c.dob) / WEEK;
+  const stage = stageFor(weeks), ctx = { ...c, day0, weeks };
+  const bedAt = at(day0, c.bed, "22:00"), plannedWake = at(day0, c.wake, "06:30");
+  const evs = (c.events || []).filter((e) => e.at >= day0).sort((a, b) => a.at - b.at);
+  const wakeAt = evs.find((e) => e.type === "wake")?.at ?? plannedWake;
+  const shp = shape(stage, Math.max(60, (bedAt - wakeAt) / MIN));
+  const meals = mealsFor(stage, c.mealsPerDay);
+  let blocks = build(ctx, stage, shp, wakeAt, bedAt, meals, true);
+
+  // Adapt to the day so far: re-plan from the latest sleep or wake, with only the meals still to come.
+  const lastState = [...evs].reverse().find((e) => e.type === "sleep" || e.type === "wake");
+  const mealsDone = evs.filter((e) => e.type === "meal").length;
+  if (lastState && !(lastState.type === "wake" && lastState.at === wakeAt)) {
+    const awakeFrom = lastState.type === "sleep" ? lastState.at + shp.napMins * MIN : lastState.at;
+    if (awakeFrom < bedAt - 30 * MIN) {
+      const keep = blocks.filter((b) => b.at < lastState.at);
+      const rest = build(ctx, stage, shp, awakeFrom, bedAt, Math.max(0, meals - mealsDone), false);
+      if (lastState.type === "sleep") keep.push({ at: lastState.at, until: awakeFrom, kind: "nap", title: "Nap", hint: "" });
+      // the first block of the re-plan is "out" at the wake time; label it clearly
+      if (rest[0]) rest[0] = { ...rest[0], title: "Awake, out for a wee" };
+      blocks = [...keep, ...rest];
+    }
+  }
+  blocks.sort((a, b) => a.at - b.at || (a.kind === "out" ? 1 : -1));
+  // drop trips within 10 min of another
+  blocks = blocks.filter((b, i, arr) => b.kind !== "out" || !arr.slice(0, i).some((p) => p.kind === "out" && b.at - p.at < 10 * MIN));
+
+  // mark what is done from today's log
+  const outs = evs.filter((e) => ["wee", "poo", "out", "walk"].includes(e.type)), mealEv = evs.filter((e) => e.type === "meal"), sleeps = evs.filter((e) => e.type === "sleep");
+  let mi = 0;
+  for (const b of blocks) {
+    b.done = b.kind === "out" ? outs.some((e) => e.at >= b.at - 15 * MIN && e.at <= b.at + 45 * MIN)
+      : b.kind === "meal" ? b.at <= c.now && mi++ < mealEv.length
+      : b.kind === "nap" ? sleeps.some((e) => e.at >= b.at - 20 * MIN && e.at <= b.at + 60 * MIN)
+      : b.kind === "train" || b.kind === "play" || b.kind === "walk" ? evs.some((e) => ["play", "walk"].includes(e.type) && e.at >= b.at - 15 * MIN && e.at <= b.at + 45 * MIN)
+      : false;
+  }
+  return { stage: stage.id, weeks: Math.floor(weeks), awakeMins: shp.awakeMins, napMins: shp.napMins, sleepHours: stage.sleepHours, blocks };
+}

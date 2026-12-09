@@ -75,3 +75,9 @@ These are general guidance. A vet's advice always wins.
 - **Socialisation** ([Purdue Canine Welfare](https://caninewelfare.centers.purdue.edu/wp-content/uploads/2021/11/Puppy-Socialization.pdf)): the sensitive period runs to about 14 weeks, with a fear period around 8–10 weeks. Exposures should be short, positive, gradual and paired with food, with healthy, vaccinated dogs only.
 - **Worming** ([Vetscriptions guide](https://www.vetscriptions.co.uk/blogs/puppy-kitten-care/how-often-should-puppies-be-wormed)): typically every 2 weeks until 12 weeks, monthly until 6 months, then every 1–3 months as the vet advises. Flea and tick timing depends on the product.
 - **Toilet interval stretching:** only after 3 accident-free days, in 15-minute steps, capped by the rule of thumb of "age in months + 1 hours". Check with Kate.
+
+## 7. Suggested daily routine (`routine.js`)
+Age bands (8–12 w, 12–16 w, 4–6 m, 6 m+) set the awake window, naps, meals, night toilet trips and training focus. Sleep is 18–20 h for a young puppy; the app lowers the assumed total as he grows (19, 17.5, 16, 14 h). **These sleep totals are a planning assumption: confirm with Kate or the vet.**
+- Toilet trips follow section 1, not the plan's wider ranges: hourly while awake (`weeIntervalMin`), 15 min after a meal (the plan says 20), 10 min after play. Stretching the interval stays a manual choice after 3 accident-free days.
+- No exercise within 30 min of a meal. Exercise per session is about 5 min per month of age, at most two sessions a day, and walks only appear once `walksFrom` (set from the vet) has passed.
+- Night: bed or crate in your room, door open at first.
