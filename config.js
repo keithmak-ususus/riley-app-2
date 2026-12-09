@@ -17,12 +17,14 @@ export const vapidKey = "PASTE_ME";
 // Defaults – all editable later in the app's Settings.
 export const defaults = {
   dogName: "Riley",
-  birthDate: "2026-10-27",   // 8 weeks old on arrival
-  arrivalDate: "2026-12-22",
+  birthDate: "2026-10-19",
+  arrivalDate: "2026-12-19",
   adultSize: "medium",       // toy | small | medium | large | giant – tunes the meal advice
   mealsPerDay: 4,
   dailyGrams: 0,             // daily food allowance from the bag's feeding guide (0 = not set yet)
   weeIntervalMin: 60,        // take out every hour while awake (Riley's plan)
+  wakeTime: "06:30",         // the suggested routine starts here (and adjusts when a wake-up is logged)
+  walksFrom: "",             // YYYY-MM-DD: walks appear in the routine from this date (ask your vet)
   bedtime: "22:00",          // "last thing at night" trip reminder starts 30 min before
   members: [],               // the two people in the household – filled in as each phone joins
   intervals: { worming: 14, flea: 30 },  // days between treatments (follow your vet / product label)
