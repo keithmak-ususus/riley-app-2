@@ -137,15 +137,19 @@ export function dayPlan(c) {
   // drop trips within 10 min of another
   blocks = blocks.filter((b, i, arr) => b.kind !== "out" || !arr.slice(0, i).some((p) => p.kind === "out" && b.at - p.at < 10 * MIN));
 
-  // mark what is done from today's log
-  const outs = evs.filter((e) => ["wee", "poo", "out", "walk"].includes(e.type)), mealEv = evs.filter((e) => e.type === "meal"), sleeps = evs.filter((e) => e.type === "sleep");
-  let mi = 0;
-  for (const b of blocks) {
-    b.done = b.kind === "out" ? outs.some((e) => e.at >= b.at - 15 * MIN && e.at <= b.at + 45 * MIN)
-      : b.kind === "meal" ? b.at <= c.now && mi++ < mealEv.length
-      : b.kind === "nap" ? sleeps.some((e) => e.at >= b.at - 20 * MIN && e.at <= b.at + 60 * MIN)
-      : b.kind === "train" || b.kind === "play" || b.kind === "walk" ? evs.some((e) => ["play", "walk"].includes(e.type) && e.at >= b.at - 15 * MIN && e.at <= b.at + 45 * MIN)
-      : false;
+  // Mark what is done from today's log: each logged entry is matched to the nearest planned block of its kind,
+  // so ticking something early or late still counts. A block remembers its entry (eventId) so it can be unticked.
+  const KINDS = { wee: ["out"], poo: ["out"], out: ["out"], walk: ["walk", "out"], meal: ["meal"], sleep: ["nap"], play: ["train", "play"] };
+  const OUT_REACH = 180 * MIN;   // a trip outside matches the nearest planned trip, within 3 h
+  for (const b of blocks) { b.done = false; b.eventId = null; }
+  for (const e of evs) {
+    for (const kind of KINDS[e.type] || []) {
+      const cands = blocks.filter((b) => !b.done && (b.kind === kind || (kind === "train" && b.kind === "play")));
+      // meals, naps and play count in order (the 2nd meal logged is the 2nd meal block, whenever it was given);
+      // trips outside are matched by time, because there are many of them
+      const best = kind === "out" ? cands.filter((b) => Math.abs(b.at - e.at) <= OUT_REACH).sort((x, y) => Math.abs(x.at - e.at) - Math.abs(y.at - e.at))[0] : cands[0];
+      if (best) { best.done = true; best.eventId = e.id ?? null; break; }
+    }
   }
   return { stage: stage.id, weeks: Math.floor(weeks), awakeMins: shp.awakeMins, napMins: shp.napMins, sleepHours: stage.sleepHours, blocks };
 }

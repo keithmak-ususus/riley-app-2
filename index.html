@@ -204,7 +204,27 @@ svg.chart { width: 100%; height: 120px; display: block; }
 .rrow .tick { color: var(--ok); font-weight: 800; }
 #consoleRoutine { display: none; }
 body.console #consoleRoutine { display: block; margin-top: 10px; }
-body.console #routineWrap, body.sitter #routineWrap, body.sitter #consoleRoutine { display: none; }
+body.sitter #consoleRoutine { display: none; }
+.seg { display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 4px; margin: 0 0 12px; }
+.seg button { flex: 1; min-height: 44px; border-radius: var(--r-pill); font-weight: 700; color: var(--muted); }
+.seg button.on { background: var(--accent); color: var(--accent-ink); }
+body.console #logSeg, body.console #dayView, body.sitter #logSeg, body.sitter #dayView, #log:not(.day) #dayView { display: none; }
+body:not(.console):not(.sitter) #log.day > :not(#logSeg):not(#dayView) { display: none; }
+.dhour { font-size: 12px; font-weight: 700; color: var(--muted); padding: 12px 4px 4px; font-variant-numeric: tabular-nums; }
+.drow { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 8px; border-radius: var(--r-ctl); background: var(--card); border: 1px solid var(--line); margin-bottom: 6px; }
+.drow.next { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.drow.done .what { color: var(--muted); }
+.drow .t { flex: none; width: 46px; font-variant-numeric: tabular-nums; font-weight: 700; }
+.drow .what { flex: 1; min-width: 0; font-weight: 600; }
+.drow .what small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.dtick { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--muted); background: var(--card); display: grid; place-items: center; font-weight: 800; font-size: 20px; color: var(--card); }
+.drow.done .dtick { background: var(--ok); border-color: var(--ok); }
+.dgap { flex: none; width: 44px; }
+.dwoke { flex: none; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: var(--r-ctl); font-weight: 600; background: var(--card); }
+.dnow { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 700; font-size: 13px; margin: 6px 0; }
+.dnow::after { content: ""; flex: 1; height: 2px; background: var(--accent); border-radius: 2px; }
+.outGrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 12px; }
+.outGrid button { min-height: 64px; border-radius: var(--r-ctl-lg); background: var(--bg); border: 1.5px solid var(--line); font-weight: 650; font-size: 15px; }
 .hist { margin-top: 10px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 15px; min-height: 44px; }
 .check input { width: 24px; height: 24px; }
@@ -427,6 +447,14 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   <main>
     <!-- ================= LOG ================= -->
     <section id="log">
+      <div class="seg" id="logSeg" role="tablist" aria-label="Home view">
+        <button data-v="log" role="tab" class="on">Log</button><button data-v="day" role="tab">Day</button>
+      </div>
+      <div id="dayView">
+        <div class="muted" id="dayMeta" style="font-size:13px;margin:0 0 6px"></div>
+        <div id="dayList"></div>
+        <p class="muted" style="font-size:12px;margin:10px 0 0">Age bands based on Royal Kennel Club puppy guidance. Sleep is usually 18–20 h a day at this age; ask your vet.</p>
+      </div>
       <div class="nudge calm" id="nudge"></div>
       <div class="routine hidden" id="routine">
         <p class="r-short"><b>“Outside”</b> → toilet spot → <b>“Busy busy”</b> → <b>“Good”</b> + treat, then play. Nothing in 5 min? Back in, tap <b>Nothing</b>.</p>
@@ -479,12 +507,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <h2 class="first-h2">Today</h2>
         <div class="counts" id="counts"></div>
         <div class="counts" id="byPerson" style="margin-top:8px"></div>
-        <div id="routineWrap">
-          <h2>Routine <span class="muted" id="routineMeta" style="font-weight:400;font-size:13px"></span></h2>
-          <div class="list" id="routineList"></div>
-          <button class="btn ghost small" id="routineMore" style="margin-top:6px">Full day</button>
-          <p class="muted" style="font-size:12px;margin:6px 0 0">Age bands based on Royal Kennel Club puppy guidance. Sleep is usually 18–20 h a day at this age; ask your vet.</p>
-        </div>
         <h2>Timeline</h2>
         <div class="list" id="timeline"></div>
         <div id="coachTodayWrap"><h2>Suggestions</h2><div class="coach" id="coachToday"></div></div>
@@ -723,6 +745,16 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
+<div class="modal hidden" id="outModal" role="dialog" aria-label="What happened outside?">
+  <div class="box">
+    <h3>What happened outside?</h3>
+    <div class="outGrid" id="outGrid">
+      <button data-t="wee">💧 Wee</button><button data-t="poo">💩 Poo</button><button data-t="out">🚪 Nothing</button>
+    </div>
+    <button class="btn ghost" id="outCancel" style="width:100%;margin-top:10px">Cancel</button>
+  </div>
+</div>
+
 <div class="modal hidden" id="whenModal" role="dialog" aria-label="When did it happen?">
   <div class="box">
     <h3 id="whenTitle">When?</h3>
@@ -771,6 +803,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=8485489c"></script>
+<script type="module" src="app.js?v=7af21b9b"></script>
 </body>
 </html>
