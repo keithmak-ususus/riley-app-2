@@ -597,7 +597,9 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <h2 class="first-h2">Photo a day</h2>
       <div class="card">
         <button class="btn" id="takePhoto" style="width:100%">📸 Take today's photo</button>
+        <button class="btn ghost" id="pickPhoto" style="width:100%;margin-top:8px">🖼️ Choose from gallery</button>
         <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden">
+        <input type="file" id="photoFile" accept="image/*" class="hidden">
         <div class="muted" style="font-size:13px;margin-top:8px">Tip: use the same spot, side-on, at his eye level, so growth is easy to compare.</div>
         <div class="two form" id="photoTools">
           <button class="btn ghost small" id="playLapse">▶︎ Timelapse</button>
@@ -745,6 +747,19 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
+<div class="modal hidden" id="photoModal" role="dialog" aria-label="Save photo">
+  <div class="box">
+    <h3>Save this photo</h3>
+    <img id="photoPrev" alt="Photo preview" style="width:100%;max-height:40vh;object-fit:contain;border-radius:var(--r-ctl);background:var(--bg)">
+    <div class="field" style="margin-top:12px"><label for="photoDay">Which day is it from?</label><input id="photoDay" type="date"></div>
+    <div class="muted" id="photoDayNote" style="font-size:13px;min-height:18px"></div>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn ghost" id="photoCancel" style="flex:1">Cancel</button>
+      <button class="btn" id="photoSave" style="flex:1">Save</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal hidden" id="outModal" role="dialog" aria-label="What happened outside?">
   <div class="box">
     <h3>What happened outside?</h3>
@@ -803,6 +818,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=7af21b9b"></script>
+<script type="module" src="app.js?v=b8ea8390"></script>
 </body>
 </html>
