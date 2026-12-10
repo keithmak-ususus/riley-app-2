@@ -4,16 +4,16 @@ description: A minimal, flat, big-target household log for a new puppy, glanceab
 colors:
   cream: "#FFFFFF"
   card-white: "#FFFFFF"
-  cream-dark: "#1A1714"
-  card-dark: "#26211D"
-  ink-dark: "#F2EBE3"
-  night-bg: "#0F0D0B"
-  ink: "#2A2420"
-  muted: "#7A6F66"
-  line: "#E8E4DF"
-  terracotta: "#B5532F"
-  terracotta-on-dark: "#D9774F"
-  terracotta-ink: "#FFFFFF"
+  cream-dark: "#09090B"
+  card-dark: "#18181B"
+  ink-dark: "#FAFAFA"
+  night-bg: "#050506"
+  ink: "#09090B"
+  muted: "#71717A"
+  line: "#E4E4E7"
+  terracotta: "#18181B"   # legacy name: now the zinc-900 primary
+  terracotta-on-dark: "#FAFAFA"
+  terracotta-ink: "#FAFAFA"
   ok: "#36714F"
   ok-bg: "#E7F2EB"
   warn: "#8F5C10"
@@ -24,56 +24,56 @@ colors:
   person-two: "#A8457A"
 typography:
   display:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "32px"
     fontWeight: 600
     lineHeight: 1.1
     letterSpacing: "-0.02em"
   headline:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "26px"
     fontWeight: 650
     letterSpacing: "-0.02em"
   title:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "17px"
     fontWeight: 650
   body:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.45
   label:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "13px"
     fontWeight: 600
   figure:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "42px"
     fontWeight: 750
     letterSpacing: "-0.02em"
   clock:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "40px"
     fontWeight: 700
   title-lg:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "20px"
     fontWeight: 700
   body-md:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "15px"
     fontWeight: 600
   body-sm:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "14px"
     fontWeight: 400
   caption:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "12px"
     fontWeight: 600
   micro:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
     fontSize: "11px"
     fontWeight: 600
   mono:
@@ -133,33 +133,33 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Kitchen Noticeboard"** (minimal pass: flat, white, one accent)**
+**Creative North Star: "The Kitchen Noticeboard"** (restyled in #55 to a shadcn-style look: neutral zinc surfaces, hairline-bordered cards, a near-black primary)**
 
 The app is a warm, well-lit household noticeboard. It is pinned to the kitchen wall on the iPad and sits in a pocket on two phones. One clear next action, plain big figures, and everything attributed to a person so nobody has to ask "when did he last go out?". It is practical before it is cute, and calm before it is clever. It is used one-handed, in the garden, at 6am, by tired people, so nothing is small, quiet or slow.
 
-**Minimal means subtraction.** There are no shadows, no card fills, no emoji and no tinted panels except when something needs attention. Structure comes from white space, hairline dividers (`--line`) and type size. The only filled shapes are the Wee and Poo buttons (a soft tint of their own colour), a warn or alert banner, and the primary button. Everything else is outlined or plain text. Tabs and log buttons carry a small line icon above the word; tiles, counts and everything else are words only.
+**Minimal means subtraction.** Structure comes from white space, 1px borders (`--line`), consistent radii and type size. Cards, tiles and lists are bordered boxes on a plain background (the shadcn "card"), with no shadows and no tinted panels except when something needs attention. The restyle copies the *look* of shadcn/ui in plain CSS variables: there is no React, Tailwind or build step.
 
 **Key Characteristics:**
 - One next action is always the loudest thing on the screen.
 - Big, tactile targets (92px on the main log buttons); one tap to log.
-- Warm cream and one accent; status colours are soft tinted backgrounds, not alarms.
+- Neutral zinc surfaces and one near-black primary; status colours are soft tinted backgrounds, not alarms.
 - The two household members are always identifiable by their fixed colours and initials.
 - Three environments, one system: light, dark, and the iPad console's night mode (22:00–06:00).
 
 ## Colors
 
-A warm cream and white base with one terracotta accent. Green, amber and red mean status only. Blue and magenta mean *people* only.
+Neutral zinc surfaces with a near-black primary, as in shadcn/ui. Green, amber and red mean status only. Blue and magenta mean *people* only. Each action keeps its own icon colour (Wee teal, Poo brown, Meal orange and so on) so buttons can be recognised before reading.
 
 ### Primary
-- **Terracotta** (#B5532F; night fill #A8512F): the fill of the primary log buttons, the "To do" tag and the unread dot. It is the only accent. White text on it is 4.95:1.
-- **Terracotta text** (`--accent-text`: #B5532F on light, #D9774F on dark, #C96A42 at night): the active tab, links and small accent text. Kept separate from the fill so dark mode can lighten text without weakening the buttons.
+- **Zinc 900** (`--accent` #18181B; dark #FAFAFA; night #A1A1AA): the fill of primary buttons, the active "Log" segment indicator, the "To do" tag and the unread dot. `--accent-ink` (#FAFAFA; dark #18181B; night #09090B) is the text on it (17:1 light and dark, 7.8:1 night).
+- **Accent text** (`--accent-text`, same values as the fill): links and small accent text. Kept as its own token so it can diverge later.
+- **Ring** (`--ring`: #09090B; dark #D4D4D8; night #80808A): the 2px keyboard focus outline, offset 2px.
 
 ### Neutral
-- **Cream** (#FBF7F1; dark #1A1714; night #0F0D0B): the page background.
-- **Card White** (#FFFFFF; dark #26211D; night #1A1714): tiles, cards, list rows, inputs, ghost buttons.
-- **Ink** (#2A2420; dark #F2EBE3; night #D9CFC4): body text and figures.
-- **Muted** (#7A6F66; dark #A99D92; night #8C8076): labels, sub-text and timestamps.
-- **Line** (#E9E1D7; dark #3A332D; night #2C2621): row dividers, input borders, empty meal pips.
+- **Background** (`--bg` #FFFFFF; dark #09090B; night #050506) and **Card** (`--card` #FFFFFF; dark #18181B; night #0E0E10): the page, and tiles, list boxes, inputs and ghost buttons.
+- **Ink** (#09090B; dark #FAFAFA; night #C4C4CA): body text and figures.
+- **Muted** (#71717A; dark #A1A1AA; night #80808A): labels, sub-text and timestamps.
+- **Line** (#E4E4E7; dark #27272A; night #1F1F23): every border. **Subtle** (`--nav-pill` #F4F4F5; dark #27272A; night #1F1F23): the Log/Day segment track and the active tab pill.
 
 ### Status (each is a text colour on its own tinted background)
 - **OK green** (#36714F on #E7F2EB): on track, done, accident-free.
@@ -170,7 +170,7 @@ A warm cream and white base with one terracotta accent. Green, amber and red mea
 - **Person one** (#2F6DB5; dark #6FA3E0; night #5B8CC4) and **Person two** (#A8457A; dark #E08AB8; night #C47AA2): the two household members' badges and picker buttons, from `--p1` and `--p2`. Never reused for status.
 
 ### Named Rules
-**The One Voice Rule.** Terracotta is the only accent for buttons, tabs and links (action icons have their own colours; see Action colours). If everything is terracotta, nothing is the next action.
+**The One Voice Rule.** The near-black primary is the only accent for buttons, tabs and links (action icons have their own colours; see Action colours). If everything is terracotta, nothing is the next action.
 **The Status-Is-Tint Rule.** Status is a soft tinted background with a matching text colour, never a bare saturated block, so a late trip reads clearly without shouting.
 **The Token Rule.** Every colour lives in `:root` as a CSS variable, with dark and night overrides. No raw colour values elsewhere. Beyond the palette above, `--on-media` (white text on photos, person colours and dark overlays), `--scrim`, `--scrim-caption`, `--viewer-bg` and `--viewer-btn` (overlays) and `--shadow-pop` and `--shadow-modal` cover the rest.
 **The People-Aren't-Status Rule.** The two person colours never carry status meaning, and status never relies on colour alone (it also has text and an icon or tag).
@@ -212,14 +212,14 @@ Spacing rhythm is tight and consistent: 6px between pips, 10px between tiles and
 
 ## Elevation & Depth
 
-Flat. `--shadow` is `none`; separation is a 1px `--line` hairline, never a shadow. Only the toast and modals sit above the page (modals have a hairline border and a scrim; the toast keeps `--shadow-pop`).
+Flat. `--shadow` is `none`; cards are separated by a 1px `--line` border. Only the toast and sheets sit above the page (sheets have a border and a scrim; the toast keeps `--shadow-pop`).
 
 ### Named Rules
-**The Flat Rule.** No card fills, no drop shadows, no glow. If something needs to stand apart, give it space or a hairline.
+**The Flat Rule.** Bordered cards, no drop shadows, no glow. If something needs to stand apart, give it space or a border.
 
 ## Shapes
 
-Quietly rounded, one dominant radius. Tokens: `--radius` 12px (log buttons, banners), `--r-ctl-lg` 12px, `--r-ctl` 10px (inputs, small buttons), `--r-sm` 8px, `--r-sheet` 16px (modals), `--r-pill` 999px (chips, tags). Avatars and badges are circles.
+Quietly rounded, one dominant radius. Tokens: `--radius` 10px (cards, tiles, log buttons, banners), `--r-ctl-lg` 10px, `--r-ctl` 8px (inputs, buttons, segments), `--r-sm` 6px, `--r-sheet` 14px (bottom sheets, top corners only), `--r-pill` 999px (chips and tags).
 
 ## Components
 
@@ -235,23 +235,23 @@ One set of hand-drawn inline SVG line icons (`<symbol id="i-…">` sprite at the
 - **Behaviour:** a line icon and a 15–16px label; pressed state scales to 96%. Long-press (about 0.5s) opens the "When?" sheet; a tap logs "now".
 
 ### Tile
-- **Style:** no card: a hairline above, 14px padding. A quiet 13px label, a 32px Display figure (42px on the console), a muted sub-line.
+- **Style:** a bordered card (`--card`, 1px `--line`, `--radius`), 12px 14px padding. A quiet 13px label, a 32px Display figure (42px on the console), a muted sub-line.
 - **States:** `warn` and `alert` swap to the tinted status background and colour the figure.
 
 ### Nudge (the next-action banner)
 - **Style:** calm is plain 19px ink text with no background; warn (amber) and alert (red) are tinted banners. On the console it grows to 20px.
 
 ### Coach tip
-- **Style:** hairline above, a title with a small level tag (solid terracotta "To do", amber "Soon", green "Good to know"), a short body and a muted source credit. Actions and "Not now" are at least 44px.
+- **Style:** hairline above, a title with a small level tag (solid primary "To do", amber "Soon", green "Good to know"), a short body and a muted source credit. Actions and "Not now" are at least 44px.
 
 ### Chip and tag
 - **Style:** outlined pill (1px `--line`) for counts; tags are small tinted status pills (over, soon, ok).
 
 ### Tab bar
-- **Style:** a fixed dark bottom bar (`--nav-bg`, `--nav-fg`, `--nav-on`) with five buttons, each a 24px line icon over a 12px label. The active tab is white and bold on a soft lighter pill (`--nav-pill`); a small terracotta dot marks something waiting. The bar is the one dark surface in light mode, so the way around the app is always obvious.
+- **Style:** a fixed bottom bar on the card colour with a 1px top border (`--nav-bg`, `--nav-line`), five buttons, each a 24px line icon over a 12px label. The active tab is ink and bold on a subtle pill (`--nav-pill`); a small primary-colour dot marks something to do.
 
 ### Header
-- **Style (phone):** a full-width band tinted 8% terracotta (`--hdr`) with a hairline below: a 52px avatar (the latest photo, or a terracotta paw mark until there is one), the dog's name at 28px bold, the age line, and two 44px round icon buttons (console, settings). The console header stays compact and flat so the screen fits without scrolling.
+- **Style (phone):** a full-width band on the page colour (`--hdr`) with a hairline below: a 52px avatar (the latest photo, or the paw logo until there is one), the dog's name at 28px bold, the age line, and two 44px round icon buttons (console, settings). The console header stays compact and flat so the screen fits without scrolling.
 
 ### Reminders (Settings)
 - **Style:** a quiet block in Settings: one sentence of explanation, a full-width "Turn on reminders" button, then (once on) four 44px checkbox rows, the quiet-hours times (hidden when quiet hours are off) and two ghost buttons ("Show a test notification", "Turn off"). Notifications themselves are plain: the dog's name and one neutral sentence from the planner, never scolding, with the paw icon.
@@ -262,7 +262,7 @@ One set of hand-drawn inline SVG line icons (`<symbol id="i-…">` sprite at the
 
 ### Toast
 - **After a poo:** a larger toast asks "How was it? (optional)" with Firm / Soft / Loose / Watery chips (one tap saves the shape) and "More…" for colour and a note. It dismisses itself after 10s.
-- **Style:** inverted pill (ink background, cream text), 14px corners, with an Undo or Edit action; floats above the tab bar.
+- **Style:** inverted pill (ink background, page-colour text), 10px corners, with underlined Undo or Edit actions; floats above the tab bar, and never blocks the buttons beneath it (only its own actions are tappable).
 
 ### Modal / sheet
 - **Style:** dimmed backdrop; a 16px-cornered hairline-bordered card; large buttons (min 48–56px); the person picker uses the person colours.
@@ -289,4 +289,4 @@ One set of hand-drawn inline SVG line icons (`<symbol id="i-…">` sprite at the
 - **Don't** hide the primary action behind a menu or a multi-step flow. Logging stays one tap.
 
 ### Contrast status
-As of the design pass every text pair measures at least 4.5:1 in light, dark and night, and the detector reports no low-contrast findings. Re-measure after any colour change. Keep the accent *fill* (white text) and the accent *text* colour separate.
+Re-measured after the restyle (#55): every text pair is at least 4.5:1 in light, dark and night (ink 11.7–19.9; muted 4.8, 7.8 and 5.2 on the page; status text on its tint 4.7–7.1; navigation 4.8–7.8; primary fill and its text 7.8–17). The Log/Day segment uses ink text on its subtle track (muted would be 4.4:1). Re-measure after any colour change.
