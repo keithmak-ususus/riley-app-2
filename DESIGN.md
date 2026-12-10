@@ -218,7 +218,7 @@ Quietly rounded, one dominant radius. Tokens: `--radius` 12px (log buttons, bann
 ## Components
 
 ### Action colours
-Each log action has its own icon colour so it can be recognised before reading: Wee teal, Poo brown, Accident red, Meal orange, Nap indigo, Play green, Excited gold, Walk purple (`--c-wee`, `--c-poo`, … with lighter dark and night values). Only the icon (and the Wee/Poo tint) uses it. The label always stays, so colour is never the only cue. These hues avoid the two person colours (blue, magenta) as far as possible and are used for action icons only, never for status.
+Each log action has its own icon colour so it can be recognised before reading: Wee teal, Poo brown, Accident red, Meal orange, Nap indigo, Play green, Walk purple (`--c-wee`, `--c-poo`, … with lighter dark and night values). Only the icon (and the Wee/Poo tint) uses it. The label always stays, so colour is never the only cue. These hues avoid the two person colours (blue, magenta) as far as possible and are used for action icons only, never for status.
 
 ### Icons
 One set of hand-drawn inline SVG line icons (`<symbol id="i-…">` sprite at the top of `<body>`): 24px grid, 1.75 stroke, round caps, `currentColor`, so they follow light, dark, night and the white-on-terracotta buttons. Never emoji (they differ per device and read as childish). Add a new icon as another `<symbol>`; keep the same stroke.

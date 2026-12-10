@@ -21,10 +21,8 @@ describe("toilet-trip rules (GUIDELINES.md)", () => {
     const t = plan([ev("wee", 0), ev("meal", 10)], at(12)); assert.equal(t.due, at(10) + AFTER_MEAL); assert.equal(t.short, "after eating");
   });
   test("10 minutes after play or training", () => {
+    const o = plan([ev("wee", 0), ev("excited", 20)], at(22)); assert.notEqual(o.short, "after play"); // removed trigger
     const t = plan([ev("wee", 0), ev("play", 20)], at(22)); assert.equal(t.due, at(20) + AFTER_PLAY); assert.equal(t.short, "after play");
-  });
-  test("10 minutes after visitors / excitement", () => {
-    const t = plan([ev("wee", 0), ev("excited", 20)], at(22)); assert.equal(t.due, at(20) + AFTER_PLAY); assert.equal(t.short, "after excitement");
   });
   test("a trip where nothing happened: try again after 15 minutes", () => {
     const t = plan([ev("out", 0)], at(2)); assert.equal(t.due, at(0) + RETRY_AFTER_NOTHING); assert.equal(t.short, "try again");
