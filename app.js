@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=f6462ccf";
-import { defaults, vapidKey } from "./config.js?v=f6462ccf";
-import { dayPlan } from "./routine.js?v=f6462ccf";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=f6462ccf";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=f6462ccf";
-import { withDefaults } from "./prefs.js?v=f6462ccf";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=f6462ccf";
+import { openStore, DEMO } from "./store.js?v=d03cb9ee";
+import { defaults, vapidKey } from "./config.js?v=d03cb9ee";
+import { dayPlan } from "./routine.js?v=d03cb9ee";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=d03cb9ee";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=d03cb9ee";
+import { withDefaults } from "./prefs.js?v=d03cb9ee";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=d03cb9ee";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -395,24 +395,45 @@ function toast(msg, buttons = [], ms = 5000) {
   }
   document.body.append(el); toastTimer = setTimeout(() => el.remove(), ms);
 }
-// After a poo: a sheet asks how it was. One tap on a shape saves it; Done, Undo or walking away (it closes itself) costs nothing.
+// Change when a just-saved entry happened (the sheets' "Change time" link). Returns the new time, or null if left alone.
+async function changeTime(id, ev) {
+  const at = await askWhen(`${LABEL[ev.type]} – when?`);
+  if (at === null) return null;
+  ev.at = at; await store.update("events", id, { at });
+  return at;
+}
+// After a poo (the entry is already saved): a sheet asks how it was. Everything is optional; Done, or walking away (it closes itself
+// after 20 s of no taps and keeps whatever was picked), costs nothing. Undo removes the entry.
 let pooTimer;
 function pooPrompt(id, ev, msg) {
   document.querySelector(".toast")?.remove(); clearTimeout(toastTimer); clearTimeout(pooTimer);
-  const sheet = $("#pooSheet"), shapes = $("#pooShapes");
-  const close = () => { clearTimeout(pooTimer); sheet.classList.add("hidden"); };
+  const sheet = $("#pooSheet"), pick = { shape: "", colour: "" }, note = $("#pooNote");
+  const acc = ev.type === "acc_poo";
   $("#pooTitle").textContent = msg;
-  shapes.innerHTML = Object.entries(SHAPES).map(([k, v]) => `<button type="button" data-v="${k}">${esc(v)}</button>`).join("");
-  shapes.onclick = async (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    close(); await store.update("events", id, { shape: b.dataset.v });
-    toast(`${LABEL[ev.type]} · ${SHAPES[b.dataset.v]}`, [["Add more", () => editEntry({ id, ...ev, shape: b.dataset.v })]], 5000);
+  $("#pooSub").textContent = acc ? "No telling off. Enzymatic cleaner only. How was it? All optional." : "How was it? All optional.";
+  note.value = "";
+  const fill = (field, box, map) => {
+    box.innerHTML = Object.entries(map).map(([k, v]) => `<button type="button" data-v="${k}" aria-pressed="false">${esc(v)}</button>`).join("");
+    box.onclick = (e) => {
+      const b = e.target.closest("button"); if (!b) return; arm();
+      pick[field] = pick[field] === b.dataset.v ? "" : b.dataset.v;   // tap again to clear
+      box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === pick[field])));
+    };
   };
-  $("#pooUndo").onclick = () => { close(); store.remove("events", id); };
-  $("#pooDone").onclick = close;
-  $("#pooMore").onclick = () => { close(); editEntry({ id, ...ev }); };
-  sheet.classList.remove("hidden");
-  pooTimer = setTimeout(close, 15000);
+  const finish = async (save) => {
+    clearTimeout(pooTimer); sheet.classList.add("hidden");
+    if (!save) return;
+    const patch = {}; const n = note.value.trim().slice(0, 140);
+    if (pick.shape) patch.shape = pick.shape; if (pick.colour) patch.colour = pick.colour; if (n) patch.note = n;
+    if (Object.keys(patch).length) { await store.update("events", id, patch); toast(`${LABEL[ev.type]} detail saved`, [["Undo", () => store.update("events", id, { shape: "", colour: "", note: "" })]]); }
+  };
+  const arm = () => { clearTimeout(pooTimer); pooTimer = setTimeout(() => finish(true), 20000); };
+  fill("shape", $("#pooShapes"), SHAPES); fill("colour", $("#pooColours"), COLOURS);
+  note.oninput = arm;
+  $("#pooUndo").onclick = () => { clearTimeout(pooTimer); sheet.classList.add("hidden"); store.remove("events", id); };
+  $("#pooDone").onclick = () => finish(true);
+  $("#pooTime").onclick = async () => { clearTimeout(pooTimer); await changeTime(id, ev); arm(); };
+  sheet.classList.remove("hidden"); arm();
 }
 const portion = () => (shared.dailyGrams ? Math.round(shared.dailyGrams / Math.max(1, shared.mealsPerDay || 4)) : 0);
 
@@ -429,8 +450,8 @@ async function log(type, at = Date.now(), grams) {
   if (type === "acc_poo") pooPrompt(id, ev, `Logged${when} · no telling off. Enzymatic cleaner only`);
   else if (type.startsWith("acc_")) toast(`Logged${when} · no telling off. Enzymatic cleaner only`, [undo], 8000);
   else if (type === "out") toast(`Logged${when} · supervise, try again in 10–15 min`, [undo], 8000);
-  else if (type === "meal") toast(`Meal${ev.grams ? ` · ${ev.grams} g` : ""} logged${when}`, [undo, ["Edit", () => editEntry({ id, ...ev })],
-    ...(ev.grams ? [] : [["Set grams", () => showTab("settings")]])], 7000);
+  else if (type === "meal" && grams === undefined) mealFollowUp(id, ev, undo);
+  else if (type === "meal") toast(`Meal${ev.grams ? ` · ${ev.grams} g` : ""} logged${when}`, [undo], 5000);
   else if (isPoo(type)) pooPrompt(id, ev, `${LABEL[type]} logged${when}`);
   else toast(`${LABEL[type]} logged${when}`, [undo]);
 }
@@ -758,15 +779,24 @@ function askOutcome() {
   });
 }
 // How much did he eat? Shows today's target, what has been fed and what is left. Resolves to grams (0 = not recorded) or null if cancelled.
-function askMeal() {
+// After a Meal tap (already saved with the usual portion): ask how much he actually ate. Skipping keeps what was saved.
+async function mealFollowUp(id, ev, undo) {
+  const g = await askMeal({ id, ev });
+  if (g !== null && g !== (ev.grams || 0)) { ev.grams = g; await store.update("events", id, { grams: g }); }
+  toast(`Meal${ev.grams ? ` · ${ev.grams} g` : ""} logged${Date.now() - ev.at > MIN ? ` at ${hm(ev.at)}` : ""}`, [undo], 5000);
+}
+function askMeal(fix) {
   return new Promise((resolve) => {
     const modal = $("#mealModal"), input = $("#mealG"), after = $("#mealAfter");
     const target = +shared.dailyGrams || 0, usual = portion();
-    const fed = today().filter((e) => e.type === "meal").reduce((s, e) => s + (e.grams || 0), 0), left = Math.max(0, target - fed);
+    const fed = today().filter((e) => e.type === "meal" && e.id !== fix?.id).reduce((s, e) => s + (e.grams || 0), 0), left = Math.max(0, target - fed);
     $("#mealStats").innerHTML = target
       ? [["Target", `${target} g`], ["Fed", `${fed} g`], ["Left", `${left} g`]].map(([l, v]) => `<span class="chip">${l} <b>${v}</b></span>`).join("")
       : `<span class="chip">Fed today <b>${fed} g</b></span>`;
-    input.value = usual ? (target && left && left < usual ? left : usual) : "";
+    input.value = fix ? (fix.ev.grams ?? "") : usual ? (target && left && left < usual ? left : usual) : "";
+    $("#mealCancel").textContent = fix ? "Skip" : "Cancel";
+    const tb = $("#mealTime"); tb.classList.toggle("hidden", !fix);
+    tb.onclick = () => changeTime(fix.id, fix.ev);
     const q = $("#mealQuick"); q.innerHTML = "";
     for (const [label, g] of [["Usual", usual], ["Half", Math.round(usual / 2)]]) if (g) { const b = document.createElement("button"); b.type = "button"; b.textContent = `${label} · ${g} g`; b.onclick = () => { input.value = g; upd(); }; q.append(b); }
     const upd = () => {
