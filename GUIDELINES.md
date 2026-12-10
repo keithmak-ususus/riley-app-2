@@ -13,7 +13,6 @@ Riley: male, born 19 Oct 2026, arrives 19 Dec 2026 (about 8 weeks 5 days old).
 | First thing in the morning / after waking | Due immediately on "Woke up" |
 | After eating | Due 15 min after "Meal" |
 | After playing or training | Due 10 min after "Play" |
-| After visitors arrive / any excitement indoors | Due 10 min after "Excited" |
 | Last thing at night | Reminder from 30 min before bedtime (Settings) |
 | Went out and nothing happened | Retry due 15 min later (plan says 10–15 min) |
 | Caught having an accident | Due immediately – take him out to finish |
