@@ -1,11 +1,12 @@
-import { openStore, DEMO } from "./store.js?v=4195e6df";
-import { defaults, vapidKey } from "./config.js?v=4195e6df";
-import { pooDiary } from "./poo.js?v=4195e6df";
-import { dayPlan } from "./routine.js?v=4195e6df";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=4195e6df";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=4195e6df";
-import { withDefaults } from "./prefs.js?v=4195e6df";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=4195e6df";
+import { openStore, DEMO } from "./store.js?v=9a0d1329";
+import { defaults, vapidKey } from "./config.js?v=9a0d1329";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=9a0d1329";
+import { pooDiary } from "./poo.js?v=9a0d1329";
+import { dayPlan } from "./routine.js?v=9a0d1329";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=9a0d1329";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=9a0d1329";
+import { withDefaults } from "./prefs.js?v=9a0d1329";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=9a0d1329";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -896,7 +897,7 @@ function render() {
   const av = $("#hdrPhoto");
   if (latest?.thumb) { if (av.src !== latest.thumb) av.src = latest.thumb; av.classList.remove("hidden"); } else av.classList.add("hidden");
 
-  renderToday(); renderRoutine(); renderCoach(); renderUpcoming(); renderPooDiary(); renderGuide();
+  renderToday(); renderRoutine(); renderCoach(); renderUpcoming(); renderPooDiary(); renderCues(); renderGuide();
   fitCarousel();
 }
 
@@ -951,6 +952,49 @@ async function logTreatment(kind, atMs, product) {
   await store.add("treatments", { kind, at: atMs, product: product || "", by });
   toast(`${TREAT[kind]} logged`);
 }
+
+// Cue dictionary (cues.js): owners add, edit, reorder and remove cues in Settings; sitters read them in the guide.
+// The toilet routine on the Log screen stays fixed to the trainer's words (GUIDELINES.md); this list is the shared reference.
+const saveCues = (list) => store.setDoc("settings", "main", { cues: normalise(list) });
+const curCues = () => cuesOf(shared, shared.dogName || "Riley");
+function renderCues() {
+  const root = $("#cueList"); if (!root) return;
+  const list = curCues(); root.innerHTML = "";
+  if (!list.length) { root.innerHTML = `<div class="empty">No cues yet.</div>`; return; }
+  list.forEach((c, i) => {
+    const row = document.createElement("div"); row.className = "cuerow";
+    row.innerHTML = `<div class="cw"><b>${esc(c.word)}</b><span>${esc(c.meaning)}</span></div><button class="btn ghost small">Edit</button>`;
+    row.querySelector("button").onclick = () => editCue(i);
+    root.append(row);
+  });
+}
+function editCue(i) {   // i = -1 adds a new cue
+  const modal = $("#cueModal"), err = $("#cueErr"), list = curCues(), isNew = i < 0, c = isNew ? { word: "", gesture: "", meaning: "", when: "" } : list[i];
+  $("#cueTitle").textContent = isNew ? "Add a cue" : "Edit cue";
+  $("#cueWord").value = c.word; $("#cueGesture").value = c.gesture; $("#cueMeaning").value = c.meaning; $("#cueWhen").value = c.when;
+  $("#cueMoves").classList.toggle("hidden", isNew); $("#cueDelete").classList.toggle("hidden", isNew); err.classList.add("hidden");
+  const close = () => modal.classList.add("hidden");
+  $("#cueCancel").onclick = close;
+  $("#cueSave").onclick = async () => {
+    const next = { word: $("#cueWord").value, gesture: $("#cueGesture").value, meaning: $("#cueMeaning").value, when: $("#cueWhen").value };
+    if (!next.word.trim()) { err.textContent = "Write the word or sound"; err.classList.remove("hidden"); return; }
+    if (isNew && list.length >= 30) { err.textContent = "That's the most cues (30)"; err.classList.remove("hidden"); return; }
+    close(); const out = list.slice(); if (isNew) out.push(next); else out[i] = next; await saveCues(out);
+  };
+  const shift = (dir) => async () => { close(); await saveCues(move(list, i, dir)); };
+  $("#cueUp").onclick = shift(-1); $("#cueDown").onclick = shift(1);
+  $("#cueDelete").onclick = async () => {
+    close(); await saveCues(list.filter((_, k) => k !== i));
+    toast(`“${c.word}” removed`, [["Undo", () => saveCues(list)]], 8000);
+  };
+  modal.classList.remove("hidden"); $("#cueWord").focus();
+}
+$("#cueAdd").onclick = () => editCue(-1);
+$("#cueReset").onclick = async () => {
+  if (!confirm("Replace your cues with the trainer's original four?")) return;
+  const before = curCues(); await saveCues(defaultCues(shared.dogName || "Riley"));
+  toast("Cues reset", [["Undo", () => saveCues(before)]], 8000);
+};
 
 // Poo diary (poo.js): every poo by day with its details, a 7-day pattern and gentle "ask your vet" flags. Tap an entry to edit it.
 let pooAllDays = false;
@@ -1398,10 +1442,13 @@ function renderGuide() {
     ...m.map((who, i) => contact("Owner", who, ph[i], "")),
   ].join("");
 
+  const cues = cuesOf(shared, shared.dogName || "Riley");
+  const cuesHtml = cues.map((c) => `<p class="cueg"><b>“${esc(c.word)}”</b>${c.gesture ? ` <span class="g">· gesture: ${esc(c.gesture)}</span>` : ""}<br>${esc(c.meaning)}${c.when ? `<br><span class="muted">${esc(c.when)}</span>` : ""}</p>`).join("");
   body.innerHTML = `<h1>${name}’s guide</h1><p class="sub">${esc(ageText())}</p>
     ${card("Food", meals)}
     ${card("Toilet trips", toilet)}
     ${card("The toilet routine", routine)}
+    ${card("Cues – the words we use", cuesHtml)}
     ${card("Accidents", accidents)}
     ${card("Bedtime and crate", night)}
     ${card("Who to call", contacts || `<p class="muted">Add the vet and owners’ phone numbers in Settings → Sitter guide details.</p>`)}
