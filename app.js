@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=6fdc0a22";
-import { defaults, vapidKey } from "./config.js?v=6fdc0a22";
-import { dayPlan } from "./routine.js?v=6fdc0a22";
-import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=6fdc0a22";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=6fdc0a22";
-import { withDefaults } from "./prefs.js?v=6fdc0a22";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=6fdc0a22";
+import { openStore, DEMO } from "./store.js?v=2a52bdbe";
+import { defaults, vapidKey } from "./config.js?v=2a52bdbe";
+import { dayPlan } from "./routine.js?v=2a52bdbe";
+import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=2a52bdbe";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=2a52bdbe";
+import { withDefaults } from "./prefs.js?v=2a52bdbe";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=2a52bdbe";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -671,16 +671,20 @@ function routineHint(b) {
   const g = b.kind === "meal" && portion() ? `${portion()} g` : "";
   return [g, b.hint].filter(Boolean).join(" · ");
 }
+const planNow = (now = Date.now()) => dayPlan({ now, dob: dob(), wake: shared.wakeTime || "06:30", bed: shared.bedtime || "22:00", mealsPerDay: +shared.mealsPerDay || 0,
+  weeIntervalMin: +shared.weeIntervalMin || 60, events, walksFrom: shared.walksFrom ? new Date(shared.walksFrom + "T00:00").getTime() : null,
+  custom: shared.routineTimes });
 function renderRoutine() {
   const now = Date.now();
   if (!$("#dayList")) return;
-  const p = dayPlan({ now, dob: dob(), wake: shared.wakeTime || "06:30", bed: shared.bedtime || "22:00", mealsPerDay: +shared.mealsPerDay || 0,
-    weeIntervalMin: +shared.weeIntervalMin || 60, events, walksFrom: shared.walksFrom ? new Date(shared.walksFrom + "T00:00").getTime() : null });
+  const p = planNow(now);
   const nextUp = p.blocks.filter((b) => (b.until || b.at) >= now - 5 * 6e4 && !b.done);
   $("#consoleRoutine").innerHTML = nextUp.slice(0, 2).map((b) => `<div class="rrow"><span class="t">${hm(b.at)}</span><span class="ic" aria-hidden="true">${ROUTINE_ICON[b.kind] || ""}</span>
     <span class="what">${esc(b.title)}${routineHint(b) ? `<small>${esc(routineHint(b))}</small>` : ""}</span></div>`).join("");
   if (logView !== "day" || isConsole()) return;
-  $("#dayMeta").textContent = `${p.stage} · awake about ${p.awakeMins} min`;
+  if (dayDraft) return;   // while editing, the list belongs to the editor (it must not be redrawn under your fingers)
+  $("#dayEdit").classList.remove("hidden"); $("#dayCancel").classList.add("hidden"); $("#dayEdit").textContent = "Edit times";
+  $("#dayMeta").textContent = p.custom ? "Your times" : `${p.stage} · awake about ${p.awakeMins} min`;
   const list = $("#dayList"); list.innerHTML = "";
   const nowAt = p.blocks.findIndex((b) => b.at > now), first = nextUp.find((b) => TICKABLE.includes(b.kind));
   let hour = -1;
@@ -705,6 +709,45 @@ function renderRoutine() {
   });
   if (nowAt < 0) marker();
 }
+// ---- Edit the day's times: a draft copy of the plan, saved for the whole household ----
+let dayDraft = null;
+const newId = () => Math.random().toString(36).slice(2, 9);
+const sortDraft = () => dayDraft.sort((a, b) => a.at.localeCompare(b.at));
+function renderDayEdit() {
+  const list = $("#dayList"); list.innerHTML = "";
+  $("#dayMeta").textContent = "Change a time, rename, remove or add";
+  $("#dayEdit").textContent = "Save"; $("#dayCancel").classList.remove("hidden");
+  for (const x of dayDraft) {
+    const row = document.createElement("div"); row.className = "erow";
+    row.innerHTML = `<span class="ic" aria-hidden="true">${ROUTINE_ICON[x.kind] || ""}</span>
+      <input type="time" class="et" value="${esc(x.at)}" aria-label="Time">
+      <input type="text" class="en" value="${esc(x.title)}" maxlength="40" aria-label="Name">
+      <button class="ex" aria-label="Remove">×</button>`;
+    row.querySelector(".et").onchange = (e) => { if (e.target.value) { x.at = e.target.value; sortDraft(); renderDayEdit(); } };
+    row.querySelector(".en").oninput = (e) => { x.title = e.target.value; };
+    row.querySelector(".ex").onclick = () => { dayDraft = dayDraft.filter((y) => y !== x); renderDayEdit(); };
+    list.append(row);
+  }
+  const add = document.createElement("div"); add.className = "erow eadd";
+  add.innerHTML = `<select id="addKind" aria-label="What to add">${Object.entries(KIND_TITLE).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+    <button class="btn ghost small" id="addBlock">Add</button>
+    <button class="btn ghost small" id="resetDay" style="margin-left:auto">Reset to suggested</button>`;
+  list.append(add);
+  $("#addBlock").onclick = () => { const k = $("#addKind").value; dayDraft.push({ id: newId(), at: hm(Date.now()), kind: k, title: KIND_TITLE[k] }); sortDraft(); renderDayEdit(); };
+  $("#resetDay").onclick = async () => {
+    if (!confirm("Go back to the suggested day?")) return;
+    dayDraft = null; await store.setDoc("settings", "main", { routineTimes: [] }); toast("Back to the suggested day"); renderRoutine();
+  };
+}
+$("#dayEdit").onclick = async () => {
+  if (!dayDraft) { dayDraft = toTemplate(planNow().blocks); sortDraft(); renderDayEdit(); return; }
+  const out = dayDraft.map((x) => ({ ...x, title: (x.title || "").trim() || KIND_TITLE[x.kind] }));
+  dayDraft = null;
+  await store.setDoc("settings", "main", { routineTimes: out });
+  toast("Day times saved"); renderRoutine();
+};
+$("#dayCancel").onclick = () => { dayDraft = null; renderRoutine(); };
+
 // What happened on a trip outside: resolves to "wee" | "poo" | "out", or null if cancelled.
 function askOutcome() {
   return new Promise((resolve) => {

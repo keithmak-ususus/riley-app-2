@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dayPlan, stageFor, shape, STAGES } from "../../routine.js";
+import { dayPlan, stageFor, shape, STAGES, toTemplate } from "../../routine.js";
 
 const dob = new Date(2026, 9, 27).getTime(), WEEK = 7 * 864e5, MIN = 6e4;
 const day = (weeks, extra = {}) => {
@@ -122,4 +122,36 @@ test("each logged entry ticks only one block, nearest first", () => {
   const done = dayPlan({ ...c, events }).blocks.filter((b) => b.kind === "out" && b.done);
   assert.equal(done.length, 2);
   assert.deepEqual(done.map((b) => b.eventId).sort(), ["a", "b"]);
+});
+
+test("your own times replace the suggested day", () => {
+  const c = day(10), custom = [
+    { id: "a", at: "07:15", kind: "out", title: "Out for a wee" }, { id: "b", at: "07:30", kind: "meal", title: "Breakfast" },
+    { id: "c", at: "13:00", kind: "meal", title: "Lunch" }, { id: "d", at: "22:30", kind: "bed", title: "Bed" }];
+  const p = dayPlan({ ...c, custom });
+  assert.equal(p.custom, true);
+  assert.deepEqual(p.blocks.map((b) => b.id), ["a", "b", "c", "d"]);
+  assert.equal(p.blocks[0].at, t(c, 7, 15));
+  assert.equal(p.blocks[1].title, "Breakfast");
+  assert.equal(p.blocks.filter((b) => b.kind === "meal").length, 2, "meals follow your list, not the age band");
+  assert.ok(p.blocks[0].hint.includes("Busy busy"), "default hint for a kind");
+});
+
+test("your own times don't shift when the log differs, but ticks still match", () => {
+  const c = day(10), custom = [{ id: "m1", at: "07:00", kind: "meal", title: "Breakfast" }, { id: "m2", at: "12:00", kind: "meal", title: "Lunch" }];
+  const p = dayPlan({ ...c, custom, events: [{ id: "e1", type: "meal", at: t(c, 7, 40) }, { type: "sleep", at: t(c, 9, 0) }] });
+  assert.equal(p.blocks[1].at, t(c, 12, 0), "not re-planned");
+  assert.equal(p.blocks[0].done, true);
+  assert.equal(p.blocks[0].eventId, "e1");
+  assert.equal(p.blocks[1].done, false);
+});
+
+test("an empty list means the suggested day, and a plan can be copied into a template", () => {
+  const c = day(10);
+  assert.equal(dayPlan({ ...c, custom: [] }).custom, false);
+  const tpl = toTemplate(dayPlan(c).blocks);
+  assert.ok(tpl.length > 5 && /^\d\d:\d\d$/.test(tpl[0].at));
+  const again = dayPlan({ ...c, custom: tpl });
+  assert.equal(again.blocks.length, tpl.length);
+  assert.equal(again.blocks[0].at, dayPlan(c).blocks[0].at);
 });

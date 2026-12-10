@@ -64,7 +64,7 @@ header h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em
 header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--line); border: 2px solid var(--card); flex: none; }
 .avatar.mark { display: none; place-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--accent-text); border-color: var(--card); }
-.avatar.mark .ic { width: 30px; height: 30px; fill: currentColor; stroke: none; }
+.avatar.mark img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .avatar.hidden + .mark { display: grid; }
 .clock { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; display: none; }
 .iconbtn { background: var(--card); border: 1px solid var(--line); width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--ink); flex: none; display: grid; place-items: center; }
@@ -228,6 +228,14 @@ body:not(.console):not(.sitter) #log.day > :not(#logSeg):not(#dayView) { display
 .vh { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
 label.filebtn { display: flex; align-items: center; justify-content: center; min-height: 44px; width: 100%; box-sizing: border-box; cursor: pointer; }
 .moretip { display: block; min-height: 44px; padding: 0 4px; background: none; border: 0; text-align: left; color: var(--accent); font-weight: 650; font-size: 14px; }
+.dayhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 13px; }
+.erow { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-ctl); margin-bottom: 6px; }
+.erow .ic { flex: none; width: 22px; text-align: center; }
+.erow input, .erow select { min-height: 44px; border: 1.5px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); padding: 0 8px; font-size: 15px; color: inherit; }
+.erow .et { flex: none; width: 112px; }
+.erow .en { flex: 1; min-width: 0; }
+.erow .ex { flex: none; width: 44px; height: 44px; font-size: 22px; border-radius: var(--r-ctl); background: none; color: var(--muted); }
+.erow.eadd { background: none; border-style: dashed; flex-wrap: wrap; }
 .hist { margin-top: 10px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 15px; min-height: 44px; }
 .check input { width: 24px; height: 24px; }
@@ -436,7 +444,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 <div id="app" class="hidden">
   <header>
     <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" class="avatar hidden" id="hdrPhoto" alt="">
-    <span class="avatar mark" aria-hidden="true"><svg class="ic"><use href="#i-paw"/></svg></span>
+    <span class="avatar mark" aria-hidden="true"><img src="logo.png" alt=""></span>
     <div class="title"><h1 id="dogName">Riley</h1><div class="age" id="age"></div></div>
     <div class="clock" id="clock"></div>
     <button class="viewback" id="displayToggle" aria-label="Switch to display view"><svg class="ic"><use href="#i-photo"/></svg><span>Display</span></button>
@@ -454,7 +462,8 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <button data-v="log" role="tab" class="on">Log</button><button data-v="day" role="tab">Day</button>
       </div>
       <div id="dayView">
-        <div class="muted" id="dayMeta" style="font-size:13px;margin:0 0 6px"></div>
+        <div class="dayhead"><span class="muted" id="dayMeta"></span>
+          <span><button class="btn ghost small hidden" id="dayCancel">Cancel</button> <button class="btn ghost small" id="dayEdit">Edit times</button></span></div>
         <div id="dayList"></div>
         <p class="muted" style="font-size:12px;margin:10px 0 0">Based on Royal Kennel Club guidance. Sleep is usually 18–20 h a day; ask your vet.</p>
       </div>
@@ -836,6 +845,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=6fdc0a22"></script>
+<script type="module" src="app.js?v=2a52bdbe"></script>
 </body>
 </html>
