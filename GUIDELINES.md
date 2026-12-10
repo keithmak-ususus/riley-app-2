@@ -32,7 +32,7 @@ Riley: male, born 19 Oct 2026, arrives 19 Dec 2026 (about 8 weeks 5 days old).
 
 **Keep a house-training log** to spot his pattern. That's the purpose of this app.
 
-## 2. Crate / playpen training (implemented: Train tab + coach)
+## 2. Crate / playpen training (reference only: the app no longer tracks or coaches this; use the Train log to note sessions)
 - The playpen and crate must always mean good things: meals, new toys, chews, enrichment.
 - Feed meals in the playpen. Once he's comfortable, close the door while he eats and open it just before he finishes.
 - Build up the time the door is closed a few minutes at a time, and move the bowl further in step by step.
@@ -41,7 +41,7 @@ Riley: male, born 19 Oct 2026, arrives 19 Dec 2026 (about 8 weeks 5 days old).
 - Sit nearby (reading, laptop), dropping the odd treat, and gradually move further away. Crate him during boring chores, with occasional rewards.
 - If he whines, the duration was probably increased too fast. Otherwise ignore the whining and let him out when he's quiet.
 
-*In the app:* crate sessions log the door-closed minutes and whether he whined. The coach says "back off 2 min" after whining, and "try +3 min" after 3 calm sessions in a row.
+*In the app:* nothing is tracked or suggested for crate training any more (#53). Note sessions in the free-text Train log if you want a record. Old crate entries stay in the database, unshown.
 
 ## 3. Enrichment (backlog)
 Long-lasting chews, puzzle feeders (15–20 min), Lickimat (soaked kibble, banana, yoghurt), snuffle mat, and two Kongs on rotation or a honey-pot dispenser.
@@ -50,7 +50,7 @@ Long-lasting chews, puzzle feeders (15–20 min), Lickimat (soaked kibble, banan
 
 *Feature idea:* an enrichment rotation (which toy or feeder today, whether the Kong is washed) and a "load enrichment before crating" checklist.
 
-## 4. Reflex to name (implemented: Train tab + coach)
+## 4. Reflex to name (reference only: the app no longer tracks or coaches this; use the Train log)
 - Purpose: his name means "look at me". **His name is NOT a recall word.**
 - Keep 5 treats in a pocket, not in your hand. Say "Riley" in an upbeat voice. When he looks, say "Good" and give a treat. Vary the gap between 5 and 30 seconds.
 - Keep the pitch, tone and volume consistent.
