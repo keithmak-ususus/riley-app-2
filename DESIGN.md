@@ -206,7 +206,7 @@ The **console** (iPad landscape, 1180×820) is one screen with **no page scroll*
 - **Header:** the name and age only (no countdown to arrival). The demo banner lives at the top of Settings.
 - **Log:** two tiles, **Next trip out** and **Meals today** (with grams). The banner above them appears only when something needs doing. Time since the last poo is the Poo diary's job (#46), and the Nap button says whether he is asleep.
 - **Today:** the timeline and nothing else. No counts or per-person chips (the timeline already shows each entry and who logged it).
-- **Health:** tips, Coming up and the treatments list stay visible. **Weight**, **Add a reminder** and **Done** are folded rows (tap to open). There is no Food card: grams are on the Meals tile and in the meal sheet.
+- **Health:** tips, Coming up, the **Poo diary** (a 7-day pattern line, gentle "ask your vet" flags, then every poo by day with its shape, colour and note; tap to edit; three days shown, the rest behind one button) and the treatments list stay visible. **Weight**, **Add a reminder** and **Done** are folded rows (tap to open). There is no Food card: grams are on the Meals tile and in the meal sheet.
 - **Train:** the training log, then Socialisation with every group closed (the "n of m" counts are the summary).
 - **Settings:** folded sections (This device, Household, Reminders, Sitters, Puppy, Food, Toilet, Treatments, Sitter guide details), then Save. A fold is a bordered card with a 48px header and a +/– mark.
 - **Console:** unchanged layout.
