@@ -15,7 +15,6 @@ export const SOURCES = {
   worm: { name: "Vetscriptions guide – always follow your vet", url: "https://www.vetscriptions.co.uk/blogs/puppy-kitten-care/how-often-should-puppies-be-wormed" },
 };
 
-export const NAME_LEVELS = ["Quiet room", "Toys on the floor", "Garden", "Out and about"];
 // Socialisation checklist, grouped after the Pet Health Club "Puppy Priorities" checklist.
 // `once` items are one-off experiences (tick only); the rest can be logged again and again.
 const g = (id, title, items, once = []) => ({ id, title, items: items.map((label) => ({ label, once: once.includes(label) })) });
@@ -54,7 +53,6 @@ export function coach(c) {
   const weeks = (now - c.dob) / WEEK, wk = Math.floor(weeks);
   const arrived = !c.arrival || now >= c.arrival;
   const add = (s) => out.push(s);
-  const train = c.train || {};
 
   // ---------- before arrival ----------
   if (!arrived) {
@@ -149,7 +147,7 @@ export function coach(c) {
   // ---------- training ----------
   if (arrived) {
     const sess = (skill) => c.training.filter((t) => t.skill === skill).sort((a, b) => a.at - b.at);
-    const social = sess("social"), nameS = sess("name"), crate = sess("crate");
+    const social = sess("social");
 
     if (weeks <= 14) {
       const closes = c.dob + 14 * WEEK, days = Math.max(0, Math.ceil((closes - now) / DAY));
@@ -171,30 +169,6 @@ export function coach(c) {
     const unsure = social.filter((s) => s.reaction === "unsure" && now - s.at < 3 * DAY).pop();
     if (unsure) add({ id: `train-unsure-${unsure.id}`, area: "training", level: "do", title: `He was unsure with "${unsure.item}" – go slower`,
       body: "Next time, add more distance, keep it shorter and pair it with food. Watch for lip licking, yawning, a tucked tail or a lowered body.", source: SOURCES.purdue });
-
-    const lvl = train.nameLevel || 0, lastN = nameS[nameS.length - 1];
-    if (!lastN) add({ id: "train-name-start", area: "training", level: "do", title: "Start “reflex to name”",
-      body: `Keep 5 treats in your pocket, not your hand. Say “${name}” brightly, and when he looks, say “Good” and treat. His name is not a recall word.`,
-      source: SOURCES.kate, action: { label: "Open training", tab: "train" } });
-    else if (lastN.score === 5 && lvl < NAME_LEVELS.length - 1)
-      add({ id: `train-name-up-${lastN.id}`, area: "training", level: "do", title: `5/5! Move name reflex to “${NAME_LEVELS[lvl + 1]}”`,
-        body: "Add a bit more distraction. If he stops looking, go back a step.", source: SOURCES.kate,
-        action: { label: "Level up", patch: { train: { ...train, nameLevel: lvl + 1 } } } });
-    else if (lastN.score <= 2 && lvl > 0)
-      add({ id: `train-name-down-${lastN.id}`, area: "training", level: "do", title: `Go back to “${NAME_LEVELS[lvl - 1]}”`,
-        body: "He found that too distracting. A less busy place first, then build up again.", source: SOURCES.kate,
-        action: { label: "Go back a step", patch: { train: { ...train, nameLevel: lvl - 1 } } } });
-    else if (now - lastN.at > 2 * DAY) add({ id: `train-name-practise-${dayKey(now)}`, area: "training", level: "soon",
-      title: "Practise name reflex today", body: `Current level: ${NAME_LEVELS[lvl]}. A session of 5 takes about two minutes.`, source: SOURCES.kate });
-
-    const lastC = crate[crate.length - 1];
-    if (!lastC) add({ id: "train-crate-start", area: "training", level: "do", title: "Start crate and playpen training",
-      body: "Feed meals in the playpen. Once he's relaxed, close the door while he eats and open it just before he finishes.", source: SOURCES.kate });
-    else if (lastC.whined) add({ id: `train-crate-back-${lastC.id}`, area: "training", level: "do", title: `Crate: back off to ${Math.max(1, lastC.minutes - 2)} min`,
-      body: "Whining usually means the time went up too fast. Let him out when he's quiet.", source: SOURCES.kate });
-    else if (crate.slice(-3).length === 3 && crate.slice(-3).every((s) => !s.whined))
-      add({ id: `train-crate-up-${lastC.id}`, area: "training", level: "do", title: `Crate: try ${lastC.minutes + 3} min next`,
-        body: "Three calm sessions in a row. Only crate him tired and satisfied, with a loaded Kong or Lickimat.", source: SOURCES.kate });
 
     if (weeks >= 14) add({ id: "train-foundation", area: "training", level: "info", title: "Ready for foundation skills",
       body: "Start sit, settle and a recall word – not his name. Teaching “Drop” means you won't need the safe swap.", source: SOURCES.kate });

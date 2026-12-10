@@ -178,6 +178,13 @@ svg.chart { width: 100%; height: 120px; display: block; }
 .levels span.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .levels span.done { background: var(--ok-bg); color: var(--ok); }
 #socialGroups { margin-top: 10px; display: grid; gap: 8px; }
+.tday { font-size: 13px; font-weight: 600; color: var(--muted); margin: 18px 4px 6px; }
+.trow { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 12px; margin-bottom: 8px; }
+.trow .twhat { font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
+.trow .tmeta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.trow .tbtns { display: flex; gap: 8px; margin-top: 10px; }
+.trow .tbtns .btn { flex: 1; }
+.trow .tbtns .btn.ghost { flex: none; padding-inline: 16px; }
 .sgroup { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-ctl); }
 .sgroup summary { min-height: 44px; padding: 0 12px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px; cursor: pointer; }
 .sgroup summary b { background: var(--card); border-radius: var(--r-pill); padding: 1px 8px; font-size: 12px; }
@@ -563,33 +570,17 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 
     <!-- ================= TRAIN ================= -->
     <section id="train" class="hidden">
-      <h2 class="first-h2">Suggestions</h2>
-      <div class="coach" id="coachTrain"></div>
-
-      <h2>Reflex to name</h2>
+      <h2 class="first-h2">Training log</h2>
       <div class="card">
-        <div class="muted" style="font-size:14px">5 treats ready. Say his name; when he looks: “Good” + treat. Score out of 5.</div>
-        <div class="levels" id="nameLevels"></div>
-        <div class="scores" id="nameScores">
-          <button data-s="0">0</button><button data-s="1">1</button><button data-s="2">2</button>
-          <button data-s="3">3</button><button data-s="4">4</button><button data-s="5">5</button>
-        </div>
-        <div class="hist" id="nameHist"></div>
+        <div class="field"><label for="trainWhat">What did you train?</label>
+          <textarea id="trainWhat" rows="2" maxlength="300" placeholder="e.g. sit with a lure, 5 reps in the kitchen"></textarea></div>
+        <button class="btn" id="trainLog" style="width:100%;min-height:48px">Log training</button>
       </div>
-
-      <h2>Crate &amp; playpen</h2>
-      <div class="card">
-        <div class="muted" style="font-size:14px">Minutes with the door closed.</div>
-        <div class="form"><div class="three">
-          <input id="crateMin" type="number" min="1" max="240" inputmode="numeric" placeholder="Minutes">
-          <label class="check"><input type="checkbox" id="crateWhined"> Whined</label>
-          <button class="btn small" id="crateLog">Log</button>
-        </div></div>
-        <div class="hist" id="crateHist"></div>
-      </div>
+      <div id="trainList"></div>
 
       <h2>Socialisation</h2>
       <div class="card">
+        <div class="coach" id="coachTrain"></div>
         <div class="muted" style="font-size:14px">Tap what he has met. Keep it short, with food.</div>
         <div id="socialGroups"></div>
       </div>
@@ -808,6 +799,20 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
+<div class="modal hidden" id="trainModal" role="dialog" aria-label="Edit training">
+  <div class="box">
+    <h3>Edit training</h3>
+    <label class="efield">What was trained<textarea id="trainEditWhat" rows="3" maxlength="300"></textarea></label>
+    <label class="efield">Time<input type="time" id="trainEditTime"></label>
+    <p class="editErr hidden" id="trainEditErr" role="alert"></p>
+    <div class="timeRow">
+      <button class="btn ghost" id="trainEditCancel">Cancel</button>
+      <button class="btn" id="trainEditSave">Save</button>
+    </div>
+    <button class="btn ghost" id="trainEditDelete" style="width:100%;margin-top:10px;min-height:48px">Delete this entry</button>
+  </div>
+</div>
+
 <div class="modal hidden" id="editModal" role="dialog" aria-label="Edit entry">
   <div class="box">
     <h3 id="editTitle">Edit entry</h3>
@@ -837,6 +842,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=0a2798bf"></script>
+<script type="module" src="app.js?v=b85c2f42"></script>
 </body>
 </html>

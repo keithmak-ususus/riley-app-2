@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=0a2798bf";
-import { defaults, vapidKey } from "./config.js?v=0a2798bf";
-import { dayPlan } from "./routine.js?v=0a2798bf";
-import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=0a2798bf";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=0a2798bf";
-import { withDefaults } from "./prefs.js?v=0a2798bf";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=0a2798bf";
+import { openStore, DEMO } from "./store.js?v=b85c2f42";
+import { defaults, vapidKey } from "./config.js?v=b85c2f42";
+import { dayPlan } from "./routine.js?v=b85c2f42";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=b85c2f42";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=b85c2f42";
+import { withDefaults } from "./prefs.js?v=b85c2f42";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=b85c2f42";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -609,7 +609,7 @@ function suggestions() {
   return coach({
     now: Date.now(), name: shared.dogName, dob: dob(), arrival: arrival(), size: shared.adultSize,
     mealsPerDay: +shared.mealsPerDay || 4, dailyGrams: +shared.dailyGrams || 0, gramsSetWeight: shared.gramsSetWeight,
-    weeIntervalMin: +shared.weeIntervalMin || 60, intervals: shared.intervals, train: shared.train,
+    weeIntervalMin: +shared.weeIntervalMin || 60, intervals: shared.intervals,
     events, weights, treatments, training, dismissed: shared.dismissed,
   });
 }
@@ -651,7 +651,6 @@ function renderCoach() {
   }
   $("#coachTodayWrap").classList.toggle("hidden", !todayList.length);
   const tr = $("#coachTrain"); tr.innerHTML = "";
-  if (!trainList.length) tr.innerHTML = `<div class="card muted">Nothing new – keep practising little and often.</div>`;
   trainList.forEach((s) => tr.append(tipCard(s)));
   const dot = (tab, on) => document.querySelector(`nav.tabs [data-tab="${tab}"]`).classList.toggle("dot", on);
   dot("today", todayList.some((s) => s.level === "do"));
@@ -1006,16 +1005,77 @@ $("#wAdd").onclick = async () => {
 // =====================================================================
 function renderTrain() {
   if (!store) return;
-  const lvl = shared.train?.nameLevel || 0;
-  $("#nameLevels").innerHTML = NAME_LEVELS.map((l, i) => `<span class="${i === lvl ? "on" : i < lvl ? "done" : ""}">${esc(l)}</span>`).join("");
   const sess = (skill) => training.filter((t) => t.skill === skill);
-  const hist = (list, f) => list.slice(-5).reverse().map((s) => `<span>${fmtDay(s.at)} ${hm(s.at)} · ${f(s)} · ${esc(s.by || "")}</span>`).join("") || "<span>No sessions yet</span>";
-  $("#nameHist").innerHTML = hist(sess("name"), (s) => `<b>${s.score}/5</b> in ${esc(NAME_LEVELS[s.level] || "")}`);
-  const crate = sess("crate");
-  $("#crateHist").innerHTML = hist(crate, (s) => `<b>${s.minutes} min</b>${s.whined ? " · whined" : " · calm"}`);
-  if (!$("#crateMin").value && crate.length) $("#crateMin").value = crate[crate.length - 1].minutes;
-
+  renderTrainLog(sess("log"));
   renderSocial(sess("social"));
+}
+// Training log: free text, newest first, grouped by day. "Practised again" adds a reinforcement row ({of: entry id}).
+let trainShowAll = false;
+function renderTrainLog(rows) {
+  const entries = rows.filter((r) => !r.of).sort((a, b) => b.at - a.at);
+  const reinf = {};
+  for (const r of rows) if (r.of) (reinf[r.of] ||= []).push(r);
+  const root = $("#trainList"); root.innerHTML = "";
+  if (!entries.length) { root.innerHTML = `<div class="card muted">Nothing logged yet. Write what you trained above.</div>`; return; }
+  const today = dayKey(Date.now()), yest = dayKey(Date.now() - DAY);
+  const dayName = (at) => { const k = dayKey(at); return k === today ? "Today" : k === yest ? "Yesterday" : new Date(at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); };
+  let last = "";
+  for (const e of trainShowAll ? entries : entries.slice(0, 30)) {
+    const dn = dayName(e.at);
+    if (dn !== last) { const h = document.createElement("div"); h.className = "tday"; h.textContent = dn; root.append(h); last = dn; }
+    const rs = (reinf[e.id] || []).sort((a, b) => a.at - b.at), lastR = rs[rs.length - 1];
+    const lastTxt = lastR ? (dayKey(lastR.at) === today ? `today ${hm(lastR.at)}` : dayKey(lastR.at) === yest ? "yesterday" : fmtDay(lastR.at)) : "";
+    const row = document.createElement("div"); row.className = "trow";
+    row.innerHTML = `<div class="twhat">${esc(e.what)}</div>
+      <div class="tmeta">${hm(e.at)} · ${esc(e.by || "")}${rs.length ? ` · Practised ${rs.length}×, last ${esc(lastTxt)}` : ""}</div>
+      <div class="tbtns"><button class="btn small">Practised again</button><button class="btn small ghost" aria-label="Edit this entry">Edit</button></div>`;
+    const [again, edit] = row.querySelectorAll("button");
+    again.onclick = () => trainAgain(e);
+    edit.onclick = () => editTraining(e, rs);
+    root.append(row);
+  }
+  if (!trainShowAll && entries.length > 30) {
+    const more = document.createElement("button"); more.className = "btn ghost small"; more.style.width = "100%";
+    more.textContent = `Show ${entries.length - 30} older`; more.onclick = () => { trainShowAll = true; renderTrainLog(rows); };
+    root.append(more);
+  }
+}
+async function trainAgain(e) {
+  const r = await store.add("training", { skill: "log", what: e.what, of: e.id, at: Date.now(), by: me });
+  const id = r?.id || r;
+  toast("Practised again – logged", [["Undo", () => id && store.remove("training", id)]]);
+}
+$("#trainLog").onclick = async () => {
+  const what = $("#trainWhat").value.trim().slice(0, 300); if (!what) { $("#trainWhat").focus(); return; }
+  await store.add("training", { skill: "log", what, at: Date.now(), by: me });
+  $("#trainWhat").value = ""; toast("Training logged");
+};
+function editTraining(e, rs) {
+  const modal = $("#trainModal"), err = $("#trainEditErr");
+  $("#trainEditWhat").value = e.what; $("#trainEditTime").value = hm(e.at); err.classList.add("hidden");
+  const close = () => modal.classList.add("hidden");
+  $("#trainEditCancel").onclick = close;
+  $("#trainEditSave").onclick = async () => {
+    const what = $("#trainEditWhat").value.trim().slice(0, 300), m = /^(\d{1,2}):(\d{2})$/.exec($("#trainEditTime").value);
+    const fail = (t) => { err.textContent = t; err.classList.remove("hidden"); };
+    if (!what) return fail("Write what was trained");
+    if (!m) return fail("Pick a time");
+    const d = new Date(e.at); d.setHours(+m[1], +m[2], 0, 0);
+    if (d.getTime() > Date.now()) return fail("That time hasn't happened yet");
+    const patch = {}; if (what !== e.what) patch.what = what; if (d.getTime() !== e.at) patch.at = d.getTime();
+    close();
+    if (Object.keys(patch).length) await store.update("training", e.id, patch);
+  };
+  $("#trainEditDelete").onclick = async () => {
+    close();
+    const { id, ...rest } = e;
+    await Promise.all([store.remove("training", e.id), ...rs.map((r) => store.remove("training", r.id))]);
+    toast("Training entry deleted", [["Undo", async () => {
+      const n = await store.add("training", rest), nid = n?.id || n;
+      for (const r of rs) { const { id: _i, ...rr } = r; await store.add("training", { ...rr, of: nid }); }
+    }]], 8000);
+  };
+  modal.classList.remove("hidden"); $("#trainEditWhat").focus();
 }
 // Socialisation checklist. One tap ticks an item (logged as happy); repeatable items count up. Both owners share it.
 const socialOpen = new Set(["people"]);
@@ -1063,16 +1123,6 @@ async function socialUntick(item, rows) {
   const { id, ...rest } = last;
   toast(`${item} – removed`, [["Undo", () => store.add("training", rest)]]);
 }
-$("#nameScores").onclick = async (e) => {
-  const s = e.target.closest("button")?.dataset.s; if (s === undefined) return;
-  await store.add("training", { skill: "name", score: +s, level: shared.train?.nameLevel || 0, at: Date.now(), by: me });
-  toast(+s === 5 ? "5/5! Check the tip to level up" : `${s}/5 logged`);
-};
-$("#crateLog").onclick = async () => {
-  const m = Math.round(+$("#crateMin").value); if (!(m > 0)) return;
-  await store.add("training", { skill: "crate", minutes: m, whined: $("#crateWhined").checked, at: Date.now(), by: me });
-  $("#crateWhined").checked = false; toast("Crate session logged");
-};
 
 // =====================================================================
 // Photos
