@@ -1,10 +1,11 @@
-import { openStore, DEMO } from "./store.js?v=611245b1";
-import { defaults, vapidKey } from "./config.js?v=611245b1";
-import { dayPlan } from "./routine.js?v=611245b1";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=611245b1";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=611245b1";
-import { withDefaults } from "./prefs.js?v=611245b1";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=611245b1";
+import { openStore, DEMO } from "./store.js?v=4195e6df";
+import { defaults, vapidKey } from "./config.js?v=4195e6df";
+import { pooDiary } from "./poo.js?v=4195e6df";
+import { dayPlan } from "./routine.js?v=4195e6df";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=4195e6df";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=4195e6df";
+import { withDefaults } from "./prefs.js?v=4195e6df";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=4195e6df";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -895,7 +896,7 @@ function render() {
   const av = $("#hdrPhoto");
   if (latest?.thumb) { if (av.src !== latest.thumb) av.src = latest.thumb; av.classList.remove("hidden"); } else av.classList.add("hidden");
 
-  renderToday(); renderRoutine(); renderCoach(); renderUpcoming(); renderGuide();
+  renderToday(); renderRoutine(); renderCoach(); renderUpcoming(); renderPooDiary(); renderGuide();
   fitCarousel();
 }
 
@@ -951,6 +952,41 @@ async function logTreatment(kind, atMs, product) {
   toast(`${TREAT[kind]} logged`);
 }
 
+// Poo diary (poo.js): every poo by day with its details, a 7-day pattern and gentle "ask your vet" flags. Tap an entry to edit it.
+let pooAllDays = false;
+function renderPooDiary() {
+  const root = $("#pooDiary"); if (!root) return;
+  const r = pooDiary(events, Date.now()), hh = (h) => `${String(h).padStart(2, "0")}:00`;
+  const today = dayKey(Date.now()), yest = dayKey(Date.now() - DAY);
+  const dayName = (d) => d.key === today ? "Today" : d.key === yest ? "Yesterday" : new Date(d.at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  root.innerHTML = "";
+  const line = document.createElement("p"); line.className = "pdline";
+  line.textContent = r.total
+    ? `Last 7 days: about ${r.perDay} a day${r.indoors ? ` (${r.indoors} indoors)` : ""}.${r.usual.length ? ` Usually around ${r.usual.map(hh).join(", ")}.` : ""} General guidance only; ask your vet if worried.`
+    : "No poos logged in the last 7 days.";
+  root.append(line);
+  for (const f of r.flags) { const d = document.createElement("div"); d.className = "pdflag"; d.textContent = f.text; root.append(d); }
+  for (const d of pooAllDays ? r.days : r.days.slice(0, 3)) {
+    const h = document.createElement("div"); h.className = "pdday"; h.innerHTML = `<span>${esc(dayName(d))}</span><span>${d.entries.length ? d.entries.length + (d.entries.length === 1 ? " poo" : " poos") : "none logged"}</span>`;
+    root.append(h);
+    if (!d.entries.length) continue;
+    const list = document.createElement("div"); list.className = "list";
+    for (const e of d.entries) {
+      const row = document.createElement("div"); row.className = "row";
+      const detail = pooDetail(e);
+      row.innerHTML = `<span class="t">${hm(e.at)}</span><button class="what">${e.type === "acc_poo" ? "Indoors" : "Outside"}<small>${detail ? esc(detail) : "Tap to add shape, colour or a note"}</small></button>${byline(e.by)}`;
+      row.querySelector(".what").onclick = () => editEntry(e);
+      list.append(row);
+    }
+    root.append(list);
+  }
+  if (r.days.length > 3) {
+    const more = document.createElement("button"); more.className = "btn ghost small"; more.style.cssText = "width:100%;margin-top:10px";
+    more.textContent = pooAllDays ? "Show fewer days" : `Show ${r.days.length - 3} earlier day${r.days.length > 4 ? "s" : ""}`;
+    more.onclick = () => { pooAllDays = !pooAllDays; renderPooDiary(); };
+    root.append(more);
+  }
+}
 function renderUpcoming() {
   const items = [];
   for (const kind of ["worming", "flea"]) {

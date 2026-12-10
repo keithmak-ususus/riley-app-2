@@ -183,6 +183,9 @@ svg.chart { width: 100%; height: 120px; display: block; }
 .trow .tbtns { display: flex; gap: 8px; margin-top: 10px; }
 .trow .tbtns .btn { flex: 1; }
 .trow .tbtns .btn.ghost { flex: none; padding-inline: 16px; }
+.pdline { font-size: 14px; color: var(--muted); margin: 0 4px 10px; }
+.pdflag { background: var(--warn-bg); color: var(--warn); border-radius: var(--r-ctl); padding: 10px 12px; font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+.pdday { font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 4px 6px; display: flex; justify-content: space-between; }
 .fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); margin-top: 10px; }
 .fold > summary { min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; cursor: pointer; list-style: none; }
 .fold > summary::-webkit-details-marker { display: none; }
@@ -324,7 +327,7 @@ nav.tabs button.dot::after { content: ""; position: absolute; top: 8px; left: ca
 /* ---------- iPad console ---------- */
 body.console { padding: max(12px, env(safe-area-inset-top)) 28px 12px; }
 body.console nav.tabs, body.console .tab-only, body.console #train, body.console #photos,
-body.console #coachTodayWrap, body.console #tlHint, body.console .phone-only { display: none !important; }
+body.console #coachTodayWrap, body.console #pooWrap, body.console #tlHint, body.console .phone-only { display: none !important; }
 body.console .clock { display: block; }
 .viewback { display: none; }
 body.console .viewback { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: var(--r-pill); background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 15px; flex: none; }
@@ -533,6 +536,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <div id="coachTodayWrap"><h2 class="first-h2">Tips</h2><div class="coach" id="coachToday"></div></div>
         <h2>Coming up</h2>
         <div class="list" id="upcoming"></div>
+        <div id="pooWrap"><h2>Poo diary</h2><div id="pooDiary"></div></div>
         <div class="phone-area">
           <h2>Ticks, fleas &amp; worms</h2>
           <div id="treatments"></div>
@@ -875,6 +879,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=611245b1"></script>
+<script type="module" src="app.js?v=4195e6df"></script>
 </body>
 </html>
