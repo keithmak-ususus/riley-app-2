@@ -116,9 +116,6 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .act.primary.soft .ic { width: 28px; height: 28px; }
 .actions.other .act { min-height: 64px; padding: 8px 6px; gap: 2px; font-size: 15px; font-weight: 500; }
 .actions.other .act .ic { width: 22px; height: 22px; }
-.sheet { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
-.sheet button { background: var(--alert-bg); color: var(--alert); border-radius: var(--r-ctl-lg); padding: 14px; font-weight: 650; }
-.sheet button.cancel { background: var(--card); color: var(--muted); }
 
 .tlhint { font-size: 13px; margin: 8px 4px 0; }
 .counts { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -267,8 +264,15 @@ label.filebtn { display: flex; align-items: center; justify-content: center; min
 .viewer .vtop { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; font-weight: 650; }
 
 /* who picker */
-.modal { position: fixed; inset: 0; background: var(--scrim); z-index: 15; display: grid; place-items: center; padding: 20px; }
-.modal .box { background: var(--card); border-radius: var(--r-sheet); padding: 22px; width: min(460px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; border: 1px solid var(--line); }
+/* One pattern for every follow-up: a bottom sheet (thumb-reachable), a title, the content, then Cancel / primary in one row. */
+.modal { position: fixed; inset: 0; background: var(--scrim); z-index: 15; display: grid; align-items: end; justify-items: center; padding: 0; }
+.modal .box { background: var(--card); border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); width: min(520px, 100%); max-height: calc(100dvh - 24px); overflow-y: auto; border: 1px solid var(--line); border-bottom: 0; animation: sheetup .18s ease-out; }
+.modal .box::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
+.modal .box h3 { margin: 0 0 4px; }
+.modal .box .btn { min-height: 48px; }
+.sheetCancel { width: 100%; min-height: 48px; margin-top: 10px; }
+@keyframes sheetup { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .modal .box { animation: none; } }
 .whenGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 10px; }
 .whenGrid button { background: none; color: var(--ink); border: 1.5px solid var(--line); border-radius: var(--r-ctl-lg); min-height: 56px; font-weight: 600; }
 .whenGrid button[data-min="0"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -296,15 +300,10 @@ nav.tabs button.on { color: var(--nav-on); font-weight: 650; background: var(--n
 nav.tabs button.dot::after { content: ""; position: absolute; top: 8px; left: calc(50% + 10px); width: 8px; height: 8px;
   border-radius: 50%; background: var(--accent); border: 1.5px solid var(--nav-bg); }
 
-.toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top));
+.modal:not(.hidden) ~ .toast { display: none; }   /* a sheet always sits above any toast */
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom));
   background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: var(--r-ctl-lg); display: flex; gap: 14px;
   align-items: center; font-weight: 600; z-index: 30; box-shadow: var(--shadow-pop); width: max-content; max-width: calc(100vw - 32px); }
-.toast.pooq { flex-direction: column; align-items: stretch; gap: 8px; width: calc(100vw - 32px); max-width: 440px; }
-.toast .tq-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-.toast .tq-label { font-size: 13px; font-weight: 500; opacity: .8; }
-.toast .tq-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.toast .tq-chips button { color: var(--bg); filter: none; border: 1.5px solid color-mix(in srgb, var(--bg) 45%, transparent); border-radius: var(--r-pill); padding: 0 16px; min-height: 44px; font-weight: 600; }
-.toast .tq-chips button:active { background: var(--bg); color: var(--ink); }
 .toast button { background: none; color: var(--accent); font-weight: 700; filter: brightness(1.4); flex: none; }
 
 #setup, #signin, #sitterGate { max-width: 440px; margin: 10vh auto 0; padding: 0 4px; }
@@ -512,11 +511,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <img class="slide" alt=""><img class="slide" alt="">
         <div class="car-cap" id="carCap"></div>
         <div class="car-empty">No photos yet. Take today's photo on a phone and it will appear here.</div>
-      </div>
-      <div class="sheet hidden" id="accSheet">
-        <button data-acc="acc_wee">Wee indoors</button>
-        <button data-acc="acc_poo">Poo indoors</button>
-        <button class="cancel" data-acc="">Cancel</button>
       </div>
     </section>
 
@@ -738,7 +732,30 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <button class="btn ghost" id="invShare">Share link</button>
       <button class="btn ghost" id="invCopyPin">Copy PIN</button>
     </div>
-    <button class="btn" id="invDone" style="width:100%;min-height:48px">Done</button>
+    <button class="btn sheetCancel" id="invDone" style="margin-top:0">Done</button>
+  </div>
+</div>
+
+<div class="modal hidden" id="accSheet" role="dialog" aria-label="Accident">
+  <div class="box">
+    <h3>Accident – what happened?</h3>
+    <div class="outGrid" style="grid-template-columns:1fr 1fr">
+      <button data-acc="acc_wee">💧 Wee indoors</button><button data-acc="acc_poo">💩 Poo indoors</button>
+    </div>
+    <button class="btn ghost sheetCancel" data-acc="">Cancel</button>
+  </div>
+</div>
+
+<div class="modal hidden" id="pooSheet" role="dialog" aria-label="How was it?">
+  <div class="box">
+    <h3 id="pooTitle">Poo logged</h3>
+    <div class="muted" style="font-size:14px">How was it? (optional)</div>
+    <div class="pickrow" id="pooShapes"></div>
+    <div class="timeRow" style="margin-top:12px">
+      <button class="btn ghost" id="pooUndo">Undo</button>
+      <button class="btn" id="pooDone">Done</button>
+    </div>
+    <button class="btn ghost sheetCancel" id="pooMore" style="margin-top:0">More detail…</button>
   </div>
 </div>
 
@@ -746,7 +763,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   <div class="box">
     <h3 id="whoTitle">Who's logging?</h3>
     <div class="people" id="whoPeople"></div>
-    <button class="btn ghost" id="whoCancel" style="width:100%">Cancel</button>
+    <button class="btn ghost sheetCancel" id="whoCancel">Cancel</button>
   </div>
 </div>
 
@@ -757,9 +774,9 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
     <div class="field" style="margin-top:12px"><label for="mealG">Grams fed</label><input id="mealG" type="number" inputmode="numeric" min="0" max="1000"></div>
     <div class="outGrid" id="mealQuick" style="grid-template-columns:1fr 1fr;margin-top:0"></div>
     <div class="muted" id="mealAfter" style="font-size:14px;min-height:20px;margin-top:8px"></div>
-    <div style="display:flex;gap:10px;margin-top:12px">
-      <button class="btn ghost" id="mealCancel" style="flex:1">Cancel</button>
-      <button class="btn" id="mealSave" style="flex:1">Save</button>
+    <div class="timeRow" style="margin-top:12px">
+      <button class="btn ghost" id="mealCancel">Cancel</button>
+      <button class="btn" id="mealSave">Save</button>
     </div>
   </div>
 </div>
@@ -770,9 +787,9 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
     <img id="photoPrev" alt="Photo preview" style="width:100%;max-height:40vh;object-fit:contain;border-radius:var(--r-ctl);background:var(--bg)">
     <div class="field" style="margin-top:12px"><label for="photoDay">Which day is it from?</label><input id="photoDay" type="date"></div>
     <div class="muted" id="photoDayNote" style="font-size:13px;min-height:18px"></div>
-    <div style="display:flex;gap:10px;margin-top:12px">
-      <button class="btn ghost" id="photoCancel" style="flex:1">Cancel</button>
-      <button class="btn" id="photoSave" style="flex:1">Save</button>
+    <div class="timeRow" style="margin-top:12px">
+      <button class="btn ghost" id="photoCancel">Cancel</button>
+      <button class="btn" id="photoSave">Save</button>
     </div>
   </div>
 </div>
@@ -783,7 +800,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
     <div class="outGrid" id="outGrid">
       <button data-t="wee">💧 Wee</button><button data-t="poo">💩 Poo</button><button data-t="out">🚪 Nothing</button>
     </div>
-    <button class="btn ghost" id="outCancel" style="width:100%;margin-top:10px">Cancel</button>
+    <button class="btn ghost sheetCancel" id="outCancel">Cancel</button>
   </div>
 </div>
 
@@ -802,7 +819,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <input type="time" id="whenTime" aria-label="Time">
       <button class="btn" id="whenSet">Set</button>
     </div>
-    <button class="btn ghost" id="whenCancel" style="width:100%">Cancel</button>
+    <button class="btn ghost sheetCancel" id="whenCancel">Cancel</button>
   </div>
 </div>
 
@@ -816,7 +833,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <button class="btn ghost" id="trainEditCancel">Cancel</button>
       <button class="btn" id="trainEditSave">Save</button>
     </div>
-    <button class="btn ghost" id="trainEditDelete" style="width:100%;margin-top:10px;min-height:48px">Delete this entry</button>
+    <button class="btn ghost sheetCancel" id="trainEditDelete">Delete this entry</button>
   </div>
 </div>
 
@@ -849,6 +866,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=21eb7f16"></script>
+<script type="module" src="app.js?v=f6462ccf"></script>
 </body>
 </html>
