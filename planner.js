@@ -33,13 +33,13 @@ export function nextTrip(lo, { events, name = "Riley", intervalMin = 60, bedMs, 
   const interval = (intervalMin || 60) * MIN;
   const since = (ev) => ev && (!lo || lo.at < ev.at);
   const cands = [];
-  const acc = lastOf(events, "acc_wee", "acc_poo"), wk = lastOf(events, "sleep", "wake"), ml = lastOf(events, "meal"), pl = lastOf(events, "play", "excited");
+  const acc = lastOf(events, "acc_wee", "acc_poo"), wk = lastOf(events, "sleep", "wake"), ml = lastOf(events, "meal"), pl = lastOf(events, "play");
   if (since(acc)) cands.push({ due: acc.at, short: "after accident",
     msg: `Accident – take ${name} out to finish. Clean with enzymatic cleaner, no telling off` });
   if (wk?.type === "wake" && since(wk)) cands.push({ due: wk.at, short: "just woke", msg: `Just woke up – take ${name} out now` });
   if (since(ml)) cands.push({ due: ml.at + AFTER_MEAL, short: "after eating", msg: `Ate at ${hm(ml.at)} – time to go out` });
-  if (since(pl)) cands.push({ due: pl.at + AFTER_PLAY, short: pl.type === "play" ? "after play" : "after excitement",
-    msg: `${pl.type === "play" ? "Play/training" : "Excitement"} at ${hm(pl.at)} – time to go out` });
+  if (since(pl)) cands.push({ due: pl.at + AFTER_PLAY, short: "after play",
+    msg: `Play/training at ${hm(pl.at)} – time to go out` });
   if (lo?.type === "out") cands.push({ due: lo.at + RETRY_AFTER_NOTHING, short: "try again",
     msg: `Nothing at ${hm(lo.at)} – try again now (sooner if sniffing, circling or panting)` });
   else if (lo) cands.push({ due: lo.at + interval, short: "hourly", msg: `Hourly trip – last out ${agoFmt(now - lo.at)} ago` });

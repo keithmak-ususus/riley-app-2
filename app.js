@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=55eb0eea";
-import { defaults, vapidKey } from "./config.js?v=55eb0eea";
-import { dayPlan, toTemplate, KIND_TITLE } from "./routine.js?v=55eb0eea";
-import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=55eb0eea";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=55eb0eea";
-import { withDefaults } from "./prefs.js?v=55eb0eea";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=55eb0eea";
+import { openStore, DEMO } from "./store.js?v=2a52bdbe";
+import { defaults, vapidKey } from "./config.js?v=2a52bdbe";
+import { dayPlan } from "./routine.js?v=2a52bdbe";
+import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=2a52bdbe";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=2a52bdbe";
+import { withDefaults } from "./prefs.js?v=2a52bdbe";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=2a52bdbe";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },

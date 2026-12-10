@@ -22,7 +22,7 @@
   --r-ctl: 10px; --r-ctl-lg: 12px; --r-sm: 8px; --r-sheet: 16px; --r-pill: 999px;  /* control, large control, small, modal, pill */
   --hdr: color-mix(in srgb, var(--accent) 8%, var(--bg));   /* header band */
   --nav-bg: #2A2420; --nav-fg: #CFC6BD; --nav-on: #FFFFFF; --nav-pill: rgba(255,255,255,.16);   /* bottom bar */
-  --c-wee: #1A7F93; --c-poo: #8B5A2B; --c-acc: #B83A2E; --c-meal: #BF5F0A; --c-nap: #5252B8; --c-play: #2F7A4D; --c-exc: #A67C00; --c-walk: #7A4FA8;  /* action icon colours */
+  --c-wee: #1A7F93; --c-poo: #8B5A2B; --c-acc: #B83A2E; --c-meal: #BF5F0A; --c-nap: #5252B8; --c-play: #2F7A4D; --c-walk: #7A4FA8;  /* action icon colours */
   --on-media: #FFFFFF;                                  /* text on photos, person colours and dark overlays */
   --scrim: rgba(0,0,0,.35); --scrim-caption: rgba(0,0,0,.55);  /* behind modals / under photo captions */
   --viewer-bg: rgba(10,8,6,.96); --viewer-btn: rgba(255,255,255,.14);
@@ -34,13 +34,13 @@
     --ok-bg:#1F3328; --warn-bg:#3A2D17; --alert-bg:#3D211D; --ok:#7CC49A; --warn:#E5B567; --alert:#F08A7E;
     --accent-text:#D9774F; --p1:#6FA3E0; --p2:#E08AB8; --p3:#9C8E80;
     --nav-bg:#2E2823; --nav-fg:#C7BDB3;
-    --c-wee:#4FC3D6; --c-poo:#C99063; --c-acc:#F08A7E; --c-meal:#F0A04B; --c-nap:#9A9AF0; --c-play:#7CC49A; --c-exc:#E0B94A; --c-walk:#B79AE0; }
+    --c-wee:#4FC3D6; --c-poo:#C99063; --c-acc:#F08A7E; --c-meal:#F0A04B; --c-nap:#9A9AF0; --c-play:#7CC49A; --c-walk:#B79AE0; }
 }
 :root.night { --bg:#0F0D0B; --card:#1A1714; --ink:#D9CFC4; --muted:#8C8076; --line:#2C2621;
   --ok-bg:#16241C; --warn-bg:#2B2112; --alert-bg:#2E1814; --ok:#6BAF88; --warn:#D4A55A; --alert:#E07A6E; --accent:#A8512F;
   --accent-text:#C96A42; --p1:#5B8CC4; --p2:#C47AA2; --p3:#8C7F72;
   --nav-bg:#1A1714; --nav-fg:#A99D92;
-  --c-wee:#43AEC0; --c-poo:#B58058; --c-acc:#E07A6E; --c-meal:#D98B3E; --c-nap:#8888DC; --c-play:#6BAF88; --c-exc:#C9A53F; --c-walk:#A488CC; }
+  --c-wee:#43AEC0; --c-poo:#B58058; --c-acc:#E07A6E; --c-meal:#D98B3E; --c-nap:#8888DC; --c-play:#6BAF88; --c-walk:#A488CC; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body { padding: 0 16px calc(84px + env(safe-area-inset-bottom)); min-height: 100vh; min-height: 100dvh; }
@@ -109,7 +109,7 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .act .ic { color: var(--ic, var(--ink)); stroke-width: 2; }
 .act[data-type="wee"] { --ic: var(--c-wee); } .act[data-type="poo"] { --ic: var(--c-poo); } .act[data-type="accident"] { --ic: var(--c-acc); }
 .act[data-type="meal"] { --ic: var(--c-meal); } .act[data-type="nap"] { --ic: var(--c-nap); } .act[data-type="play"] { --ic: var(--c-play); }
-.act[data-type="excited"] { --ic: var(--c-exc); } .act[data-type="walk"] { --ic: var(--c-walk); }
+.act[data-type="walk"] { --ic: var(--c-walk); }
 .act.primary { background: color-mix(in srgb, var(--ic, var(--ink)) 12%, var(--bg)); border-color: color-mix(in srgb, var(--ic, var(--ink)) 45%, var(--bg)); }
 .act.primary .ic { width: 34px; height: 34px; }
 .act.primary.soft { background: none; border-color: var(--line); }
@@ -331,7 +331,7 @@ body.console .tile { padding: 10px 18px; }
 body.console .tile .big { font-size: 42px; }
 body.console .tile .label, body.console .tile .sub { font-size: 15px; }
 body.console .actions { margin-top: 6px; }
-body.console .actions.other { grid-template-columns: repeat(6, 1fr); }
+body.console .actions.other { grid-template-columns: repeat(5, 1fr); }
 body.console .act { min-height: 72px; padding: 8px 6px; gap: 4px; }
 body.console .act .ic { width: 22px; height: 22px; }
 body.console .act.primary .ic { width: 28px; height: 28px; }
@@ -497,7 +497,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
           <button class="act" data-type="meal"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-bowl"/></svg></span>Meal</button>
           <button class="act" data-type="nap" id="napBtn"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></span><span>Nap</span></button>
           <button class="act" data-type="play"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-ball"/></svg></span>Play</button>
-          <button class="act" data-type="excited"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span>Excited</button>
           <button class="act" data-type="walk"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-walk"/></svg></span>Walk</button>
         </div>
       </div>
@@ -846,6 +845,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=55eb0eea"></script>
+<script type="module" src="app.js?v=2a52bdbe"></script>
 </body>
 </html>
