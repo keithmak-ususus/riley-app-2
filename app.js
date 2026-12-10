@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=d03cb9ee";
-import { defaults, vapidKey } from "./config.js?v=d03cb9ee";
-import { dayPlan } from "./routine.js?v=d03cb9ee";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=d03cb9ee";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=d03cb9ee";
-import { withDefaults } from "./prefs.js?v=d03cb9ee";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=d03cb9ee";
+import { openStore, DEMO } from "./store.js?v=611245b1";
+import { defaults, vapidKey } from "./config.js?v=611245b1";
+import { dayPlan } from "./routine.js?v=611245b1";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=611245b1";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=611245b1";
+import { withDefaults } from "./prefs.js?v=611245b1";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=611245b1";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -843,13 +843,13 @@ function render() {
   const now = Date.now(), name = shared.dogName || "Riley";
   document.title = name;
   $("#dogName").textContent = name;
-  $("#age").textContent = ageText();
+  $("#age").textContent = ageText(false);
   $("#clock").textContent = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const h = new Date().getHours();
   document.documentElement.classList.toggle("night", isConsole() && (h >= 22 || h < 6));
 
   const asleep = isAsleep();
-  const lp = last("poo", "acc_poo"), lm = last("meal"), ls_ = last("sleep", "wake");
+  const lm = last("meal");
   const lo = last(...OUT_TYPES);
   const trip = asleep ? null : nextTrip(lo, now);
 
@@ -865,11 +865,6 @@ function render() {
     toSub.textContent = lo ? `Last out ${hm(lo.at)} · ${OUT_WORD[lo.type]}${lo.by ? " · " + lo.by : ""}` : trip.short;
   }
 
-  // Since poo
-  const tp = $("#tPoo");
-  tp.querySelector(".big").textContent = lp ? ago(now - lp.at) : "–";
-  tp.querySelector(".sub").textContent = lp ? `${hm(lp.at)} · ${lp.type === "poo" ? "outside" : "indoors"}` : "Nothing logged";
-
   // Meals + grams
   const n = Math.max(1, +shared.mealsPerDay || 4), meals = today().filter((e) => e.type === "meal");
   const grams = meals.reduce((s, e) => s + (e.grams || 0), 0), target = +shared.dailyGrams || 0;
@@ -878,11 +873,6 @@ function render() {
   $("#tMeal .sub").textContent = target ? `${grams} of ${target} g` : "";
   $("#tMeal").className = "tile" + (meals.length > n || (target && grams > target + 5) ? " warn" : "");
 
-  // Sleep
-  const tsl = $("#tSleep");
-  tsl.querySelector(".label").textContent = asleep ? "Asleep for" : "Awake for";
-  tsl.querySelector(".big").textContent = ls_ ? ago(now - ls_.at) : "–";
-  tsl.querySelector(".sub").textContent = `${ago(sleepToday())} sleep today`;
   const nb = $("#napBtn"); nb.querySelector("use").setAttribute("href", asleep ? "#i-sun" : "#i-moon"); nb.lastElementChild.textContent = asleep ? "Woke up" : "Nap";
 
   // Nudge (toilet first, then feeding)
@@ -909,19 +899,18 @@ function render() {
   fitCarousel();
 }
 
-function ageText() {
+function ageText(withArrival = true) {
   const days = Math.floor((Date.now() - dob()) / DAY);
   if (isNaN(days) || days < 0) return "";
   const w = Math.floor(days / 7), d = days % 7, pl = (n, s) => `${n} ${s}${n === 1 ? "" : "s"}`;
   let t = days < 7 ? `${pl(days, "day")} old` : days < 7 * 26 ? `${pl(w, "week")}${d ? " " + pl(d, "day") : ""} old` : `${Math.floor(days / 30.44)} months old`;
   const arr = arrival();
-  if (arr && Date.now() < arr) t += ` · home in ${Math.ceil((arr - Date.now()) / DAY)} days`;
+  if (withArrival && arr && Date.now() < arr) t += ` · home in ${Math.ceil((arr - Date.now()) / DAY)} days`;
   return t;
 }
 
 function renderToday() {
   const t = today();
-  renderFood();
 
   const tl = $("#timeline"); tl.innerHTML = "";
   $("#tlHint").classList.toggle("hidden", !t.length);
@@ -940,22 +929,6 @@ function renderToday() {
     if (mine) row.querySelector(".x").onclick = () => confirm(`Delete "${LABEL[e.type]}" at ${hm(e.at)}?`) && store.remove("events", e.id);
     tl.append(row);
   });
-}
-
-function renderFood() {
-  const target = +shared.dailyGrams || 0;
-  const g = (k) => events.filter((e) => e.type === "meal" && dayKey(e.at) === k).reduce((s, e) => s + (e.grams || 0), 0);
-  const todayG = g(dayKey(Date.now()));
-  $("#foodToday").textContent = target ? `${todayG} of ${target} g today` : `${todayG} g today`;
-  $("#foodPortion").textContent = target ? `${portion()} g × ${shared.mealsPerDay}` : "Set daily grams in Settings";
-  const bar = $("#foodBar"); bar.classList.toggle("over", target && todayG > target + 5);
-  bar.firstElementChild.style.width = target ? `${Math.min(100, (100 * todayG) / target)}%` : "0";
-  const days = Array.from({ length: 8 }, (_, i) => { const t = Date.now() - (7 - i) * DAY; return g(dayKey(t)); });
-  const max = Math.max(target, ...days, 1), bw = 300 / 8;
-  $("#foodChart").innerHTML = days.map((v, i) => {
-    const hgt = (88 * v) / max;
-    return `<rect x="${i * bw + 4}" y="${96 - hgt}" width="${bw - 8}" height="${hgt}" rx="4" fill="${target && v > target + 5 ? "var(--alert)" : "var(--ok)"}" opacity="${i === 7 ? 1 : .65}"/>`;
-  }).join("") + (target ? `<line x1="0" x2="300" y1="${96 - (88 * target) / max}" y2="${96 - (88 * target) / max}" stroke="var(--muted)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>` : "");
 }
 
 // =====================================================================
@@ -1141,7 +1114,7 @@ function editTraining(e, rs) {
   modal.classList.remove("hidden"); $("#trainEditWhat").focus();
 }
 // Socialisation checklist. One tap ticks an item (logged as happy); repeatable items count up. Both owners share it.
-const socialOpen = new Set(["people"]);
+const socialOpen = new Set();   // every group starts closed: the counts are the summary
 function renderSocial(social) {
   const by = {};
   for (const s of social) (by[socialName(s.item)] ||= []).push(s);

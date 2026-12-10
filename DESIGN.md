@@ -202,11 +202,14 @@ The **console** (iPad landscape, 1180×820) is one screen with **no page scroll*
 
 **Follow-ups: one pattern (#52).** Anything that asks "tell me more" is a **bottom sheet** (thumb-reachable): grab handle, title, content, then one footer row (**Cancel** left, primary right; cancel-only sheets use one full-width Cancel). It covers who is logging, when, accident type, wee/poo/nothing, poo condition, meal grams, photo day and edits. Buttons are at least 48px. A sheet always sits above any toast. **Toasts** are only for confirmations with Undo: short, at the bottom above the tab bar (within thumb reach), never a question. **Logging stays one tap (#50):** Wee, Poo and Meal save on the first tap. Poo then opens a sheet for shape, colour and a note; Meal opens the grams sheet (target, fed, left). Both are optional: the poo sheet saves what was picked and closes after 20 s of no taps, and the meal sheet has Skip. **Change time** sits in the sheet, and holding a button still logs something earlier.
 
-**One home per fact (declutter, #48).** Each screen has one job:
-- **Log:** the four status tiles say what is next and how long since; the banner above them appears only when something needs doing (a trip is due, a meal looks late) and stays hidden when all is well.
-- **Today:** the timeline and nothing else. No counts or per-person chips (the timeline already shows each entry and who logged it). One quiet line says entries can be tapped to edit; the per-row hints are gone.
-- **Health:** tips (one shown, the rest behind "+n more"; the tab dot flags a "do" tip), Coming up, treatments, **Food** (grams today and the 7-day chart), Weight, reminders.
-- **Console:** unchanged layout. It already hides tips, food and the edit hint.
+**One home per fact (declutter, #48 and the second pass).** Each screen has one job:
+- **Header:** the name and age only (no countdown to arrival). The demo banner lives at the top of Settings.
+- **Log:** two tiles, **Next trip out** and **Meals today** (with grams). The banner above them appears only when something needs doing. Time since the last poo is the Poo diary's job (#46), and the Nap button says whether he is asleep.
+- **Today:** the timeline and nothing else. No counts or per-person chips (the timeline already shows each entry and who logged it).
+- **Health:** tips, Coming up and the treatments list stay visible. **Weight**, **Add a reminder** and **Done** are folded rows (tap to open). There is no Food card: grams are on the Meals tile and in the meal sheet.
+- **Train:** the training log, then Socialisation with every group closed (the "n of m" counts are the summary).
+- **Settings:** folded sections (This device, Household, Reminders, Sitters, Puppy, Food, Toilet, Treatments, Sitter guide details), then Save. A fold is a bordered card with a 48px header and a +/– mark.
+- **Console:** unchanged layout.
 
 Spacing rhythm is tight and consistent: 6px between pips, 10px between tiles and buttons, 14–16px card padding, 16px page gutter (28px on the console).
 
