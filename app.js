@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=21eb7f16";
-import { defaults, vapidKey } from "./config.js?v=21eb7f16";
-import { dayPlan } from "./routine.js?v=21eb7f16";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=21eb7f16";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=21eb7f16";
-import { withDefaults } from "./prefs.js?v=21eb7f16";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=21eb7f16";
+import { openStore, DEMO } from "./store.js?v=f6462ccf";
+import { defaults, vapidKey } from "./config.js?v=f6462ccf";
+import { dayPlan } from "./routine.js?v=f6462ccf";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=f6462ccf";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=f6462ccf";
+import { withDefaults } from "./prefs.js?v=f6462ccf";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=f6462ccf";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -395,23 +395,24 @@ function toast(msg, buttons = [], ms = 5000) {
   }
   document.body.append(el); toastTimer = setTimeout(() => el.remove(), ms);
 }
-// After a poo: one tap on a shape saves it; skipping costs nothing (it dismisses itself).
+// After a poo: a sheet asks how it was. One tap on a shape saves it; Done, Undo or walking away (it closes itself) costs nothing.
+let pooTimer;
 function pooPrompt(id, ev, msg) {
-  document.querySelector(".toast")?.remove(); clearTimeout(toastTimer);
-  const el = document.createElement("div"); el.className = "toast pooq";
-  const mk = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = () => { el.remove(); fn(); }; return b; };
-  const top = document.createElement("div"); top.className = "tq-top";
-  const span = document.createElement("span"); span.textContent = msg;
-  top.append(span, mk("Undo", () => store.remove("events", id)));
-  const label = document.createElement("div"); label.className = "tq-label"; label.textContent = "How was it? (optional)";
-  const chips = document.createElement("div"); chips.className = "tq-chips";
-  for (const [k, v] of Object.entries(SHAPES)) chips.append(mk(v, async () => {
-    await store.update("events", id, { shape: k });
-    toast(`${LABEL[ev.type]} · ${v}`, [["Add more", () => editEntry({ id, ...ev, shape: k })]], 5000);
-  }));
-  chips.append(mk("More…", () => editEntry({ id, ...ev })));
-  el.append(top, label, chips); document.body.append(el);
-  toastTimer = setTimeout(() => el.remove(), 10000);
+  document.querySelector(".toast")?.remove(); clearTimeout(toastTimer); clearTimeout(pooTimer);
+  const sheet = $("#pooSheet"), shapes = $("#pooShapes");
+  const close = () => { clearTimeout(pooTimer); sheet.classList.add("hidden"); };
+  $("#pooTitle").textContent = msg;
+  shapes.innerHTML = Object.entries(SHAPES).map(([k, v]) => `<button type="button" data-v="${k}">${esc(v)}</button>`).join("");
+  shapes.onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    close(); await store.update("events", id, { shape: b.dataset.v });
+    toast(`${LABEL[ev.type]} · ${SHAPES[b.dataset.v]}`, [["Add more", () => editEntry({ id, ...ev, shape: b.dataset.v })]], 5000);
+  };
+  $("#pooUndo").onclick = () => { close(); store.remove("events", id); };
+  $("#pooDone").onclick = close;
+  $("#pooMore").onclick = () => { close(); editEntry({ id, ...ev }); };
+  sheet.classList.remove("hidden");
+  pooTimer = setTimeout(close, 15000);
 }
 const portion = () => (shared.dailyGrams ? Math.round(shared.dailyGrams / Math.max(1, shared.mealsPerDay || 4)) : 0);
 
@@ -533,7 +534,7 @@ let accAt = null;  // time chosen for an accident via long-press on the main Acc
 $("#actions").onclick = (e) => {
   const b = e.target.closest(".act"); if (!b) return;
   const t = b.dataset.type;
-  if (t === "accident") { accAt = null; $("#accSheet").classList.toggle("hidden"); return; }
+  if (t === "accident") { accAt = null; $("#accSheet").classList.remove("hidden"); return; }
   if (t === "nap") return log(isAsleep() ? "wake" : "sleep");
   log(t);
 };

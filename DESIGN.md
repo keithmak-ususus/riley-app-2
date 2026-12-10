@@ -200,6 +200,8 @@ The **console** (iPad landscape, 1180×820) is one screen with **no page scroll*
 
 **Display mode (console):** a view-only variant for the wall iPad. The log buttons are replaced by a photo carousel (newest first, then back through the weeks, 12s per photo with a 1s cross-fade, caption "Wk n · date") that fills the height left under the status tiles (measured in JS, so the page never scrolls); tile figures grow to 46px; the Display pill turns terracotta and reads "Log" to get back. At night the photos are dimmed. On the console, Settings and the sitter guide open as full-screen overlays with a Done button, so the view never switches.
 
+**Follow-ups: one pattern (#52).** Anything that asks "tell me more" is a **bottom sheet** (thumb-reachable): grab handle, title, content, then one footer row (**Cancel** left, primary right; cancel-only sheets use one full-width Cancel). It covers who is logging, when, accident type, wee/poo/nothing, poo condition, meal grams, photo day and edits. Buttons are at least 48px. A sheet always sits above any toast. **Toasts** are only for confirmations with Undo: short, at the bottom above the tab bar (within thumb reach), never a question. The poo sheet closes itself after 15 s, so walking away costs nothing.
+
 **One home per fact (declutter, #48).** Each screen has one job:
 - **Log:** the four status tiles say what is next and how long since; the banner above them appears only when something needs doing (a trip is due, a meal looks late) and stays hidden when all is well.
 - **Today:** the timeline and nothing else. No counts or per-person chips (the timeline already shows each entry and who logged it). One quiet line says entries can be tapped to edit; the per-row hints are gone.
