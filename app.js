@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=4fb5f2b4";
-import { defaults, vapidKey } from "./config.js?v=4fb5f2b4";
-import { dayPlan } from "./routine.js?v=4fb5f2b4";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=4fb5f2b4";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=4fb5f2b4";
-import { withDefaults } from "./prefs.js?v=4fb5f2b4";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=4fb5f2b4";
+import { openStore, DEMO } from "./store.js?v=21eb7f16";
+import { defaults, vapidKey } from "./config.js?v=21eb7f16";
+import { dayPlan } from "./routine.js?v=21eb7f16";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=21eb7f16";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=21eb7f16";
+import { withDefaults } from "./prefs.js?v=21eb7f16";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=21eb7f16";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -856,7 +856,7 @@ function render() {
 
   // Nudge (toilet first, then feeding)
   const nudge = $("#nudge"); let msg = "", level = "calm", showRoutine = false;
-  if (asleep) msg = `Asleep since ${hm(ls_.at)} · out as soon as he wakes`;
+  if (asleep) msg = "";
   else if (trip && trip.due <= now) { msg = trip.msg; level = "alert"; showRoutine = true; }
   else if (trip && trip.due - now <= 5 * MIN) { msg = `Out in ${ago(trip.due - now + 59999)} – ${trip.short}`; level = "warn"; }
   else if (lo?.type === "out" && trip) { msg = `Nothing last time · supervise, try again ${hm(trip.due)}`; level = "warn"; }
@@ -864,6 +864,7 @@ function render() {
   else if (meals.length < n && h >= 7 && h < 21 && lm && now - lm.at > 4 * 3600e3) { msg = `Last meal ${ago(now - lm.at)} ago · next due?`; level = "warn"; }
   else msg = trip ? `All good · next trip out ${hm(trip.due)} (${trip.short})` : `Log ${name}'s first trip outside to start the timer`;
   nudge.textContent = msg; nudge.className = "nudge " + level;
+  nudge.classList.toggle("hidden", !msg || (level === "calm" && !!trip));   // the tiles already say what's next; speak up only when something needs doing
   $("#routine").classList.toggle("hidden", !showRoutine);
 
   // Photo of the day
@@ -889,29 +890,17 @@ function ageText() {
 
 function renderToday() {
   const t = today();
-  const c = (ty, list = t) => list.filter((e) => ty.includes(e.type)).length;
-  const outside = c(["wee", "poo"]), acc = c(["acc_wee", "acc_poo"]);
-  $("#counts").innerHTML = [
-    ["Trips out", c(OUT_TYPES)], ["Wees outside", c(["wee"])], ["Poos outside", c(["poo"])],
-    ["Accidents", acc], ["Went outside", outside + acc ? `${Math.round((100 * outside) / (outside + acc))}%` : "–"],
-  ].map(([l, v]) => `<span class="chip">${l} <b>${v}</b></span>`).join("");
-
-  // who did what today
-  $("#byPerson").innerHTML = members().map((m) => {
-    const mine = t.filter((e) => e.by === m);
-    return `<span class="chip">${badge(m)} ${esc(m)} · <b>${c(OUT_TYPES, mine)}</b> trips · <b>${c(["meal"], mine)}</b> meals · <b>${mine.length}</b> logs</span>`;
-  }).join("");
-
   renderFood();
 
   const tl = $("#timeline"); tl.innerHTML = "";
+  $("#tlHint").classList.toggle("hidden", !t.length);
   if (!t.length) { tl.innerHTML = `<div class="empty">Nothing logged yet today</div>`; return; }
   [...t].reverse().forEach((e, i) => {
     const row = document.createElement("div"); row.className = "row";
     const isMeal = e.type === "meal";
     const detail = isPoo(e.type) ? pooDetail(e) : "";
     const mine = role !== "sitter" || e.byUid === store.user()?.uid;
-    const hint = !mine ? "" : isMeal ? "Tap to edit time or grams" : detail ? esc(detail) : isPoo(e.type) && i === 0 ? "Tap to add detail" : i === 0 ? "Tap to edit time" : "";
+    const hint = mine && detail ? esc(detail) : "";
     row.innerHTML = `<span class="t">${hm(e.at)}</span>
       <button class="what">${esc(LABEL[e.type] || e.type)}${isMeal && e.grams ? ` · ${e.grams} g` : ""}${hint ? `<small>${hint}</small>` : ""}</button>
       ${byline(e.by)}<button class="x" aria-label="Delete">×</button>`;

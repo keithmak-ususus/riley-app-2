@@ -200,7 +200,11 @@ The **console** (iPad landscape, 1180×820) is one screen with **no page scroll*
 
 **Display mode (console):** a view-only variant for the wall iPad. The log buttons are replaced by a photo carousel (newest first, then back through the weeks, 12s per photo with a 1s cross-fade, caption "Wk n · date") that fills the height left under the status tiles (measured in JS, so the page never scrolls); tile figures grow to 46px; the Display pill turns terracotta and reads "Log" to get back. At night the photos are dimmed. On the console, Settings and the sitter guide open as full-screen overlays with a Done button, so the view never switches.
 
-**Today (phone)** reads in the order people need it: counts, the timeline, then food. Tips (one shown, the rest behind a "+n more" row) live at the top of Health, and the Health tab dot flags a "do" tip.
+**One home per fact (declutter, #48).** Each screen has one job:
+- **Log:** the four status tiles say what is next and how long since; the banner above them appears only when something needs doing (a trip is due, a meal looks late) and stays hidden when all is well.
+- **Today:** the timeline and nothing else. No counts or per-person chips (the timeline already shows each entry and who logged it). One quiet line says entries can be tapped to edit; the per-row hints are gone.
+- **Health:** tips (one shown, the rest behind "+n more"; the tab dot flags a "do" tip), Coming up, treatments, **Food** (grams today and the 7-day chart), Weight, reminders.
+- **Console:** unchanged layout. It already hides tips, food and the edit hint.
 
 Spacing rhythm is tight and consistent: 6px between pips, 10px between tiles and buttons, 14–16px card padding, 16px page gutter (28px on the console).
 
