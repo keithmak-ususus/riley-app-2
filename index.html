@@ -120,6 +120,7 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .sheet button { background: var(--alert-bg); color: var(--alert); border-radius: var(--r-ctl-lg); padding: 14px; font-weight: 650; }
 .sheet button.cancel { background: var(--card); color: var(--muted); }
 
+.tlhint { font-size: 13px; margin: 8px 4px 0; }
 .counts { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip { border: 1px solid var(--line); border-radius: var(--r-pill); padding: 8px 14px; font-size: 14px;
   display: inline-flex; align-items: center; gap: 6px; }
@@ -317,7 +318,7 @@ nav.tabs button.dot::after { content: ""; position: absolute; top: 8px; left: ca
 /* ---------- iPad console ---------- */
 body.console { padding: max(12px, env(safe-area-inset-top)) 28px 12px; }
 body.console nav.tabs, body.console .tab-only, body.console #train, body.console #photos,
-body.console #coachTodayWrap, body.console #byPerson, body.console #foodCard, body.console .phone-only { display: none !important; }
+body.console #coachTodayWrap, body.console #tlHint, body.console #foodCard, body.console .phone-only { display: none !important; }
 body.console .clock { display: block; }
 .viewback { display: none; }
 body.console .viewback { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: var(--r-pill); background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 15px; flex: none; }
@@ -523,21 +524,8 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <!-- ================= TODAY ================= -->
       <section id="today" class="hidden">
         <h2 class="first-h2">Today</h2>
-        <div class="counts" id="counts"></div>
-        <div class="counts" id="byPerson" style="margin-top:8px"></div>
-        <h2>Timeline</h2>
         <div class="list" id="timeline"></div>
-        <div id="foodCard">
-          <h2>Food</h2>
-          <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:baseline">
-              <h3 id="foodToday">–</h3><span class="muted" id="foodPortion"></span>
-            </div>
-            <div class="bar" id="foodBar"><span style="width:0"></span></div>
-            <svg class="chart" id="foodChart" viewBox="0 0 300 100" preserveAspectRatio="none" style="height:90px"></svg>
-            <div class="muted" style="font-size:12px;display:flex;justify-content:space-between"><span>7 days ago</span><span>Today</span></div>
-          </div>
-        </div>
+        <p class="muted tlhint" id="tlHint">Tap an entry to edit it.</p>
         <div id="consoleRoutine" class="list"></div>
         <div id="consoleTip"></div>
       </section>
@@ -550,6 +538,17 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <div class="phone-area">
           <h2>Ticks, fleas &amp; worms</h2>
           <div id="treatments"></div>
+        <div id="foodCard">
+          <h2>Food</h2>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:baseline">
+              <h3 id="foodToday">–</h3><span class="muted" id="foodPortion"></span>
+            </div>
+            <div class="bar" id="foodBar"><span style="width:0"></span></div>
+            <svg class="chart" id="foodChart" viewBox="0 0 300 100" preserveAspectRatio="none" style="height:90px"></svg>
+            <div class="muted" style="font-size:12px;display:flex;justify-content:space-between"><span>7 days ago</span><span>Today</span></div>
+          </div>
+        </div>
           <h2>Weight</h2>
           <div class="list" style="padding:12px 14px">
             <svg class="chart" id="wChart" viewBox="0 0 300 120" preserveAspectRatio="none"></svg>
@@ -850,6 +849,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=4fb5f2b4"></script>
+<script type="module" src="app.js?v=21eb7f16"></script>
 </body>
 </html>
