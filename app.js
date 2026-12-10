@@ -1,10 +1,10 @@
-import { openStore, DEMO } from "./store.js?v=2a52bdbe";
-import { defaults, vapidKey } from "./config.js?v=2a52bdbe";
-import { dayPlan } from "./routine.js?v=2a52bdbe";
-import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=2a52bdbe";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=2a52bdbe";
-import { withDefaults } from "./prefs.js?v=2a52bdbe";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=2a52bdbe";
+import { openStore, DEMO } from "./store.js?v=b53065b7";
+import { defaults, vapidKey } from "./config.js?v=b53065b7";
+import { dayPlan } from "./routine.js?v=b53065b7";
+import { coach, NAME_LEVELS, SOCIAL_GROUPS, socialName } from "./coach.js?v=b53065b7";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=b53065b7";
+import { withDefaults } from "./prefs.js?v=b53065b7";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=b53065b7";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -637,7 +637,7 @@ function tipCard(s, compact = false) {
 }
 const dismiss = (id, days) => store.setDoc("settings", "main", { dismissed: { [id]: Date.now() + days * DAY } });
 
-let coachOpen = false;  // Today shows one suggestion; the rest are one tap away
+let coachOpen = false;  // Health shows one tip; the rest are one tap away
 function renderCoach() {
   const all = suggestions();
   const todayList = all.filter((s) => s.area !== "training"), trainList = all.filter((s) => s.area === "training");
@@ -654,7 +654,7 @@ function renderCoach() {
   if (!trainList.length) tr.innerHTML = `<div class="card muted">Nothing new – keep practising little and often.</div>`;
   trainList.forEach((s) => tr.append(tipCard(s)));
   const dot = (tab, on) => document.querySelector(`nav.tabs [data-tab="${tab}"]`).classList.toggle("dot", on);
-  dot("today", todayList.some((s) => s.level === "do"));
+  dot("health", todayList.some((s) => s.level === "do"));
   dot("train", trainList.some((s) => s.level === "do"));
   const top = all.find((s) => s.level === "do" && s.area !== "prep") || all.find((s) => s.level === "soon");
   const tip = $("#consoleTip"); tip.innerHTML = "";

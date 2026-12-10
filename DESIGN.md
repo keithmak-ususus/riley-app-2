@@ -200,7 +200,7 @@ The **console** (iPad landscape, 1180×820) is one screen with **no page scroll*
 
 **Display mode (console):** a view-only variant for the wall iPad. The log buttons are replaced by a photo carousel (newest first, then back through the weeks, 12s per photo with a 1s cross-fade, caption "Wk n · date") that fills the height left under the status tiles (measured in JS, so the page never scrolls); tile figures grow to 46px; the Display pill turns terracotta and reads "Log" to get back. At night the photos are dimmed. On the console, Settings and the sitter guide open as full-screen overlays with a Done button, so the view never switches.
 
-**Today (phone)** reads in the order people need it: counts, the timeline, then suggestions (one shown, the rest behind a "+n more" row), then food.
+**Today (phone)** reads in the order people need it: counts, the timeline, then food. Tips (one shown, the rest behind a "+n more" row) live at the top of Health, and the Health tab dot flags a "do" tip.
 
 Spacing rhythm is tight and consistent: 6px between pips, 10px between tiles and buttons, 14–16px card padding, 16px page gutter (28px on the console).
 
