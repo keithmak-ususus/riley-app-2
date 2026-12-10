@@ -749,13 +749,15 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 <div class="modal hidden" id="pooSheet" role="dialog" aria-label="How was it?">
   <div class="box">
     <h3 id="pooTitle">Poo logged</h3>
-    <div class="muted" style="font-size:14px">How was it? (optional)</div>
-    <div class="pickrow" id="pooShapes"></div>
-    <div class="timeRow" style="margin-top:12px">
+    <div class="muted" id="pooSub" style="font-size:14px">How was it? All optional.</div>
+    <div class="efield">Shape<div class="pickrow" id="pooShapes"></div></div>
+    <div class="efield">Colour<div class="pickrow" id="pooColours"></div></div>
+    <label class="efield">Note<input id="pooNote" maxlength="140" placeholder="e.g. after a new treat"></label>
+    <div class="timeRow">
       <button class="btn ghost" id="pooUndo">Undo</button>
       <button class="btn" id="pooDone">Done</button>
     </div>
-    <button class="btn ghost sheetCancel" id="pooMore" style="margin-top:0">More detail…</button>
+    <button class="btn ghost sheetCancel" id="pooTime" style="margin-top:0">Change time</button>
   </div>
 </div>
 
@@ -778,6 +780,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <button class="btn ghost" id="mealCancel">Cancel</button>
       <button class="btn" id="mealSave">Save</button>
     </div>
+    <button class="btn ghost sheetCancel hidden" id="mealTime" style="margin-top:0">Change time</button>
   </div>
 </div>
 
@@ -866,6 +869,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=f6462ccf"></script>
+<script type="module" src="app.js?v=d03cb9ee"></script>
 </body>
 </html>
