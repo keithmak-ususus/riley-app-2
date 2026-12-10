@@ -64,7 +64,7 @@ header h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em
 header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--line); border: 2px solid var(--card); flex: none; }
 .avatar.mark { display: none; place-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--accent-text); border-color: var(--card); }
-.avatar.mark .ic { width: 30px; height: 30px; fill: currentColor; stroke: none; }
+.avatar.mark img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .avatar.hidden + .mark { display: grid; }
 .clock { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; display: none; }
 .iconbtn { background: var(--card); border: 1px solid var(--line); width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--ink); flex: none; display: grid; place-items: center; }
@@ -444,7 +444,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 <div id="app" class="hidden">
   <header>
     <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" class="avatar hidden" id="hdrPhoto" alt="">
-    <span class="avatar mark" aria-hidden="true"><svg class="ic"><use href="#i-paw"/></svg></span>
+    <span class="avatar mark" aria-hidden="true"><img src="logo.png" alt=""></span>
     <div class="title"><h1 id="dogName">Riley</h1><div class="age" id="age"></div></div>
     <div class="clock" id="clock"></div>
     <button class="viewback" id="displayToggle" aria-label="Switch to display view"><svg class="ic"><use href="#i-photo"/></svg><span>Display</span></button>
