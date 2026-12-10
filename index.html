@@ -22,7 +22,7 @@
   --r-ctl: 10px; --r-ctl-lg: 12px; --r-sm: 8px; --r-sheet: 16px; --r-pill: 999px;  /* control, large control, small, modal, pill */
   --hdr: color-mix(in srgb, var(--accent) 8%, var(--bg));   /* header band */
   --nav-bg: #2A2420; --nav-fg: #CFC6BD; --nav-on: #FFFFFF; --nav-pill: rgba(255,255,255,.16);   /* bottom bar */
-  --c-wee: #1A7F93; --c-poo: #8B5A2B; --c-acc: #B83A2E; --c-meal: #BF5F0A; --c-nap: #5252B8; --c-play: #2F7A4D; --c-exc: #A67C00; --c-walk: #7A4FA8;  /* action icon colours */
+  --c-wee: #1A7F93; --c-poo: #8B5A2B; --c-acc: #B83A2E; --c-meal: #BF5F0A; --c-nap: #5252B8; --c-play: #2F7A4D; --c-walk: #7A4FA8;  /* action icon colours */
   --on-media: #FFFFFF;                                  /* text on photos, person colours and dark overlays */
   --scrim: rgba(0,0,0,.35); --scrim-caption: rgba(0,0,0,.55);  /* behind modals / under photo captions */
   --viewer-bg: rgba(10,8,6,.96); --viewer-btn: rgba(255,255,255,.14);
@@ -34,13 +34,13 @@
     --ok-bg:#1F3328; --warn-bg:#3A2D17; --alert-bg:#3D211D; --ok:#7CC49A; --warn:#E5B567; --alert:#F08A7E;
     --accent-text:#D9774F; --p1:#6FA3E0; --p2:#E08AB8; --p3:#9C8E80;
     --nav-bg:#2E2823; --nav-fg:#C7BDB3;
-    --c-wee:#4FC3D6; --c-poo:#C99063; --c-acc:#F08A7E; --c-meal:#F0A04B; --c-nap:#9A9AF0; --c-play:#7CC49A; --c-exc:#E0B94A; --c-walk:#B79AE0; }
+    --c-wee:#4FC3D6; --c-poo:#C99063; --c-acc:#F08A7E; --c-meal:#F0A04B; --c-nap:#9A9AF0; --c-play:#7CC49A; --c-walk:#B79AE0; }
 }
 :root.night { --bg:#0F0D0B; --card:#1A1714; --ink:#D9CFC4; --muted:#8C8076; --line:#2C2621;
   --ok-bg:#16241C; --warn-bg:#2B2112; --alert-bg:#2E1814; --ok:#6BAF88; --warn:#D4A55A; --alert:#E07A6E; --accent:#A8512F;
   --accent-text:#C96A42; --p1:#5B8CC4; --p2:#C47AA2; --p3:#8C7F72;
   --nav-bg:#1A1714; --nav-fg:#A99D92;
-  --c-wee:#43AEC0; --c-poo:#B58058; --c-acc:#E07A6E; --c-meal:#D98B3E; --c-nap:#8888DC; --c-play:#6BAF88; --c-exc:#C9A53F; --c-walk:#A488CC; }
+  --c-wee:#43AEC0; --c-poo:#B58058; --c-acc:#E07A6E; --c-meal:#D98B3E; --c-nap:#8888DC; --c-play:#6BAF88; --c-walk:#A488CC; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body { padding: 0 16px calc(84px + env(safe-area-inset-bottom)); min-height: 100vh; min-height: 100dvh; }
@@ -64,7 +64,7 @@ header h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em
 header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--line); border: 2px solid var(--card); flex: none; }
 .avatar.mark { display: none; place-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--accent-text); border-color: var(--card); }
-.avatar.mark .ic { width: 30px; height: 30px; fill: currentColor; stroke: none; }
+.avatar.mark img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .avatar.hidden + .mark { display: grid; }
 .clock { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; display: none; }
 .iconbtn { background: var(--card); border: 1px solid var(--line); width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--ink); flex: none; display: grid; place-items: center; }
@@ -109,7 +109,7 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .act .ic { color: var(--ic, var(--ink)); stroke-width: 2; }
 .act[data-type="wee"] { --ic: var(--c-wee); } .act[data-type="poo"] { --ic: var(--c-poo); } .act[data-type="accident"] { --ic: var(--c-acc); }
 .act[data-type="meal"] { --ic: var(--c-meal); } .act[data-type="nap"] { --ic: var(--c-nap); } .act[data-type="play"] { --ic: var(--c-play); }
-.act[data-type="excited"] { --ic: var(--c-exc); } .act[data-type="walk"] { --ic: var(--c-walk); }
+.act[data-type="walk"] { --ic: var(--c-walk); }
 .act.primary { background: color-mix(in srgb, var(--ic, var(--ink)) 12%, var(--bg)); border-color: color-mix(in srgb, var(--ic, var(--ink)) 45%, var(--bg)); }
 .act.primary .ic { width: 34px; height: 34px; }
 .act.primary.soft { background: none; border-color: var(--line); }
@@ -228,6 +228,14 @@ body:not(.console):not(.sitter) #log.day > :not(#logSeg):not(#dayView) { display
 .vh { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
 label.filebtn { display: flex; align-items: center; justify-content: center; min-height: 44px; width: 100%; box-sizing: border-box; cursor: pointer; }
 .moretip { display: block; min-height: 44px; padding: 0 4px; background: none; border: 0; text-align: left; color: var(--accent); font-weight: 650; font-size: 14px; }
+.dayhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 13px; }
+.erow { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-ctl); margin-bottom: 6px; }
+.erow .ic { flex: none; width: 22px; text-align: center; }
+.erow input, .erow select { min-height: 44px; border: 1.5px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); padding: 0 8px; font-size: 15px; color: inherit; }
+.erow .et { flex: none; width: 112px; }
+.erow .en { flex: 1; min-width: 0; }
+.erow .ex { flex: none; width: 44px; height: 44px; font-size: 22px; border-radius: var(--r-ctl); background: none; color: var(--muted); }
+.erow.eadd { background: none; border-style: dashed; flex-wrap: wrap; }
 .hist { margin-top: 10px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 15px; min-height: 44px; }
 .check input { width: 24px; height: 24px; }
@@ -323,7 +331,7 @@ body.console .tile { padding: 10px 18px; }
 body.console .tile .big { font-size: 42px; }
 body.console .tile .label, body.console .tile .sub { font-size: 15px; }
 body.console .actions { margin-top: 6px; }
-body.console .actions.other { grid-template-columns: repeat(6, 1fr); }
+body.console .actions.other { grid-template-columns: repeat(5, 1fr); }
 body.console .act { min-height: 72px; padding: 8px 6px; gap: 4px; }
 body.console .act .ic { width: 22px; height: 22px; }
 body.console .act.primary .ic { width: 28px; height: 28px; }
@@ -436,7 +444,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 <div id="app" class="hidden">
   <header>
     <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" class="avatar hidden" id="hdrPhoto" alt="">
-    <span class="avatar mark" aria-hidden="true"><svg class="ic"><use href="#i-paw"/></svg></span>
+    <span class="avatar mark" aria-hidden="true"><img src="logo.png" alt=""></span>
     <div class="title"><h1 id="dogName">Riley</h1><div class="age" id="age"></div></div>
     <div class="clock" id="clock"></div>
     <button class="viewback" id="displayToggle" aria-label="Switch to display view"><svg class="ic"><use href="#i-photo"/></svg><span>Display</span></button>
@@ -454,7 +462,8 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <button data-v="log" role="tab" class="on">Log</button><button data-v="day" role="tab">Day</button>
       </div>
       <div id="dayView">
-        <div class="muted" id="dayMeta" style="font-size:13px;margin:0 0 6px"></div>
+        <div class="dayhead"><span class="muted" id="dayMeta"></span>
+          <span><button class="btn ghost small hidden" id="dayCancel">Cancel</button> <button class="btn ghost small" id="dayEdit">Edit times</button></span></div>
         <div id="dayList"></div>
         <p class="muted" style="font-size:12px;margin:10px 0 0">Based on Royal Kennel Club guidance. Sleep is usually 18–20 h a day; ask your vet.</p>
       </div>
@@ -488,7 +497,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
           <button class="act" data-type="meal"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-bowl"/></svg></span>Meal</button>
           <button class="act" data-type="nap" id="napBtn"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></span><span>Nap</span></button>
           <button class="act" data-type="play"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-ball"/></svg></span>Play</button>
-          <button class="act" data-type="excited"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span>Excited</button>
           <button class="act" data-type="walk"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-walk"/></svg></span>Walk</button>
         </div>
       </div>
@@ -837,6 +845,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=2faff26a"></script>
+<script type="module" src="app.js?v=b53065b7"></script>
 </body>
 </html>
