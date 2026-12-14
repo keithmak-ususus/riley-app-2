@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=f36c6c46";
-import { defaults, vapidKey } from "./config.js?v=f36c6c46";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=f36c6c46";
-import { pooDiary } from "./poo.js?v=f36c6c46";
-import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=f36c6c46";
-import { dayPlan, toTemplate, KIND_TITLE } from "./routine.js?v=f36c6c46";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=f36c6c46";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=f36c6c46";
-import { withDefaults } from "./prefs.js?v=f36c6c46";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=f36c6c46";
+import { openStore, DEMO } from "./store.js?v=7d1def6a";
+import { defaults, vapidKey } from "./config.js?v=7d1def6a";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=7d1def6a";
+import { pooDiary } from "./poo.js?v=7d1def6a";
+import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=7d1def6a";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart } from "./routine.js?v=7d1def6a";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=7d1def6a";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=7d1def6a";
+import { withDefaults } from "./prefs.js?v=7d1def6a";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=7d1def6a";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -742,42 +742,67 @@ function renderRoutine() {
   });
   if (nowAt < 0) marker();
 }
-// ---- Edit the day's times: a draft copy of the plan, saved for the whole household ----
-let dayDraft = null;
-const newId = () => Math.random().toString(36).slice(2, 9);
+// ---- Edit the day: what to show, how many of each, when the day starts, and the time of every item ----
+let dayDraft = null, dayStart = "06:30";
+const DEFAULT_COUNT = () => ({ out: 10, meal: Math.max(1, +shared.mealsPerDay || 4), nap: 4, train: 2, play: 3, walk: 1, bed: 1 });
+const MAX_COUNT = { out: 24, meal: 8, nap: 10, train: 8, play: 8, walk: 6, bed: 1 };
+const draftBed = () => dayDraft.find((x) => x.kind === "bed")?.at || shared.bedtime || "22:00";
 const sortDraft = () => dayDraft.sort((a, b) => a.at.localeCompare(b.at));
 function renderDayEdit() {
   const list = $("#dayList"); list.innerHTML = "";
-  $("#dayMeta").textContent = "Change a time, rename, remove or add";
+  $("#dayMeta").textContent = "Choose what shows, how many, and when";
   $("#dayEdit").textContent = "Save"; $("#dayCancel").classList.remove("hidden");
-  for (const x of dayDraft) {
-    const row = document.createElement("div"); row.className = "erow";
-    row.innerHTML = `<span class="ic" aria-hidden="true">${ROUTINE_ICON[x.kind] || ""}</span>
-      <input type="time" class="et" value="${esc(x.at)}" aria-label="Time">
-      <input type="text" class="en" value="${esc(x.title)}" maxlength="40" aria-label="Name">
-      <button class="ex" aria-label="Remove">×</button>`;
-    row.querySelector(".et").onchange = (e) => { if (e.target.value) { x.at = e.target.value; sortDraft(); renderDayEdit(); } };
-    row.querySelector(".en").oninput = (e) => { x.title = e.target.value; };
-    row.querySelector(".ex").onclick = () => { dayDraft = dayDraft.filter((y) => y !== x); renderDayEdit(); };
-    list.append(row);
+  const start = document.createElement("div"); start.className = "dkind";
+  start.innerHTML = `<div class="dk-head"><b>Start of the day</b><input type="time" id="dayStartIn" value="${esc(dayStart)}" aria-label="Start of the day"></div>
+    <p class="muted dk-note">Moving it moves the day's times with it. Bedtime stays put.</p>`;
+  list.append(start);
+  start.querySelector("input").onchange = (e) => { if (!e.target.value) return; dayDraft = withStart(dayDraft, dayStart, e.target.value, draftBed()); dayStart = e.target.value; renderDayEdit(); };
+  for (const kind of KIND_ORDER) {
+    const items = dayDraft.filter((x) => x.kind === kind), on = items.length > 0, card = document.createElement("div");
+    card.className = "dkind" + (on ? "" : " off");
+    card.innerHTML = `<div class="dk-head"><b>${esc(KIND_LABEL[kind])}</b><button class="dk-switch" role="switch" aria-checked="${on}" aria-label="Show ${esc(KIND_LABEL[kind])}"><i></i></button></div>`;
+    if (on) {
+      if (kind !== "bed") {
+        const row = document.createElement("div"); row.className = "fctl";
+        row.innerHTML = `<span class="flab">How many a day</span><button class="step" aria-label="Fewer">−</button><b class="fval">${items.length}</b><button class="step" aria-label="More">+</button>`;
+        const [less, more] = row.querySelectorAll(".step");
+        less.disabled = items.length <= 1; more.disabled = items.length >= MAX_COUNT[kind];
+        less.onclick = () => { dayDraft = withCount(dayDraft, kind, items.length - 1, dayStart, draftBed()); renderDayEdit(); };
+        more.onclick = () => { dayDraft = withCount(dayDraft, kind, items.length + 1, dayStart, draftBed()); renderDayEdit(); };
+        card.append(row);
+      }
+      const times = document.createElement("div"); times.className = "dtimes";
+      items.forEach((x, i) => {
+        const inp = document.createElement("input"); inp.type = "time"; inp.value = x.at; inp.setAttribute("aria-label", `${KIND_LABEL[kind]} ${i + 1}${x.title ? ` – ${x.title}` : ""}`);
+        inp.onchange = () => { if (inp.value) { x.at = inp.value; sortDraft(); renderDayEdit(); } };
+        times.append(inp);
+      });
+      card.append(times);
+    }
+    card.querySelector(".dk-switch").onclick = () => {
+      dayDraft = withCount(dayDraft, kind, on ? 0 : Math.min(MAX_COUNT[kind], DEFAULT_COUNT()[kind]), dayStart, draftBed());
+      renderDayEdit();
+    };
+    list.append(card);
   }
-  const add = document.createElement("div"); add.className = "erow eadd";
-  add.innerHTML = `<select id="addKind" aria-label="What to add">${Object.entries(KIND_TITLE).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
-    <button class="btn ghost small" id="addBlock">Add</button>
-    <button class="btn ghost small" id="resetDay" style="margin-left:auto">Reset to suggested</button>`;
-  list.append(add);
-  $("#addBlock").onclick = () => { const k = $("#addKind").value; dayDraft.push({ id: newId(), at: hm(Date.now()), kind: k, title: KIND_TITLE[k] }); sortDraft(); renderDayEdit(); };
-  $("#resetDay").onclick = async () => {
+  const save = document.createElement("button"); save.className = "btn"; save.style.cssText = "width:100%;min-height:48px;margin-top:4px"; save.textContent = "Save the day";
+  save.onclick = () => $("#dayEdit").click(); list.append(save);
+  const reset = document.createElement("button"); reset.className = "btn ghost"; reset.style.cssText = "width:100%;margin-top:8px"; reset.textContent = "Reset to suggested";
+  reset.onclick = async () => {
     if (!confirm("Go back to the suggested day?")) return;
     dayDraft = null; await store.setDoc("settings", "main", { routineTimes: [] }); toast("Back to the suggested day"); renderRoutine();
   };
+  list.append(reset);
 }
 $("#dayEdit").onclick = async () => {
-  if (!dayDraft) { dayDraft = toTemplate(planNow().blocks); sortDraft(); renderDayEdit(); return; }
+  if (!dayDraft) { dayStart = shared.wakeTime || "06:30"; dayDraft = toTemplate(planNow().blocks); sortDraft(); renderDayEdit(); return; }
   const out = dayDraft.map((x) => ({ ...x, title: (x.title || "").trim() || KIND_TITLE[x.kind] }));
+  if (!out.length) { toast("Show at least one thing, or use Reset to suggested"); return; }
+  const patch = { routineTimes: out, wakeTime: dayStart }, bed = dayDraft.find((x) => x.kind === "bed");
+  if (bed) patch.bedtime = bed.at;
   dayDraft = null;
-  await store.setDoc("settings", "main", { routineTimes: out });
-  toast("Day times saved"); renderRoutine();
+  await store.setDoc("settings", "main", patch);
+  toast("Day saved"); renderRoutine();
 };
 $("#dayCancel").onclick = () => { dayDraft = null; renderRoutine(); };
 

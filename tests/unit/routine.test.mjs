@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dayPlan, stageFor, shape, STAGES, toTemplate } from "../../routine.js";
+import { dayPlan, stageFor, shape, STAGES, toTemplate, spreadTimes, withCount, withStart } from "../../routine.js";
 
 const dob = new Date(2026, 9, 27).getTime(), WEEK = 7 * 864e5, MIN = 6e4;
 const day = (weeks, extra = {}) => {
@@ -154,6 +154,30 @@ test("an empty list means the suggested day, and a plan can be copied into a tem
   const again = dayPlan({ ...c, custom: tpl });
   assert.equal(again.blocks.length, tpl.length);
   assert.equal(again.blocks[0].at, dayPlan(c).blocks[0].at);
+});
+
+test("editor: times for n items are spread between the start of the day and bed", () => {
+  assert.deepEqual(spreadTimes("meal", 4, "07:00", "22:00"), ["07:20", "11:15", "15:05", "19:00"]);
+  assert.deepEqual(spreadTimes("meal", 1, "07:00", "22:00"), ["07:20"]);
+  assert.deepEqual(spreadTimes("bed", 1, "07:00", "22:30"), ["22:30"]); assert.deepEqual(spreadTimes("walk", 0, "07:00", "22:00"), []);
+  const out = spreadTimes("out", 12, "06:30", "22:00"); assert.equal(out.length, 12); assert.equal(out[11], "21:30");
+  const play = spreadTimes("play", 3, "07:00", "22:00"); assert.ok(play[0] > "07:00" && play[2] < "22:00");
+});
+
+test("editor: changing how many re-spaces that type only, keeps ids, and 0 hides it", () => {
+  let l = [{ id: "m1", at: "07:00", kind: "meal", title: "Breakfast", hint: "" }, { id: "p1", at: "09:00", kind: "play", title: "Play", hint: "" }, { id: "b", at: "22:00", kind: "bed", title: "Bed", hint: "" }];
+  l = withCount(l, "meal", 3, "07:00", "22:00");
+  assert.equal(l.filter((x) => x.kind === "meal").length, 3); assert.equal(l.find((x) => x.id === "m1").title, "Breakfast");
+  assert.equal(l.find((x) => x.id === "p1").at, "09:00");
+  assert.equal(withCount(l, "play", 0, "07:00", "22:00").some((x) => x.kind === "play"), false);
+  assert.equal(withCount([], "walk", 2, "07:00", "22:00").length, 2);
+});
+
+test("editor: a new start moves the day with it but not bedtime", () => {
+  const l = [{ id: "a", at: "07:00", kind: "meal", title: "Meal", hint: "" }, { id: "b", at: "22:00", kind: "bed", title: "Bed", hint: "" }];
+  const m = withStart(l, "06:30", "07:30", "22:00");
+  assert.equal(m.find((x) => x.id === "a").at, "08:00"); assert.equal(m.find((x) => x.id === "b").at, "22:00");
+  assert.ok(withStart(l, "06:30", "00:00", "22:00").find((x) => x.id === "a").at >= "00:00");
 });
 
 test("meals are spread through the day, never bunched, at every age", () => {
