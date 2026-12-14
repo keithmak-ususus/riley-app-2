@@ -91,14 +91,14 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
 
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px 12px; min-width: 0; }
+.tile.tap { cursor: pointer; } .tile.tap:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .tile .label { font-size: 13px; color: var(--muted); font-weight: 500; }
 .tile .big { font-size: 32px; font-weight: 600; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tile .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .tile.warn .big { color: var(--warn); }
 .tile.alert .big { color: var(--alert); }
 
-.foodcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-top: 16px; }
-.foodcard .fhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 16px; }
+.fhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 16px; }
 .fbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; }
 .fbar i { display: block; height: 100%; background: var(--ok); border-radius: 3px; }
 .fbar.big { height: 10px; margin: 8px 0 10px; border-radius: 5px; } .fbar.big i { border-radius: 5px; }
@@ -367,7 +367,7 @@ body.console .tile { padding: 10px 18px; }
 body.console .tile .big { font-size: 42px; }
 body.console .tile .label, body.console .tile .sub { font-size: 15px; }
 body.console .actions { margin-top: 6px; }
-body.console .actions.other { grid-template-columns: repeat(5, 1fr); }
+body.console .actions.other { grid-template-columns: repeat(6, 1fr); }
 body.console .act { min-height: 72px; padding: 8px 6px; gap: 4px; }
 body.console .act .ic { width: 22px; height: 22px; }
 body.console .act.primary .ic { width: 28px; height: 28px; }
@@ -515,7 +515,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <button class="photo-nudge phone-only hidden" id="photoNudge"><span>Today's photo not taken yet</span><span>Take it</span></button>
       <div class="tiles">
         <div class="tile" id="tOut"><div class="label">Next trip out</div><div class="big">–</div><div class="sub"></div></div>
-        <div class="tile" id="tMeal"><div class="label">Meals today</div><div class="big">–</div><div class="meals"></div><div class="sub"></div></div>
+        <div class="tile tap" id="tMeal" role="button" tabindex="0" aria-label="Food today – tap for grams left and settings"><div class="label">Meals today</div><div class="big">–</div><div class="meals"></div><div class="sub"></div></div>
       </div>
       <div id="actions">
         <div class="group-label has-hint">Outside<span class="earlier" id="earlierHint">Hold a button to log earlier</span></div>
@@ -531,9 +531,9 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
           <button class="act" data-type="nap" id="napBtn"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></span><span>Nap</span></button>
           <button class="act" data-type="play"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-ball"/></svg></span>Play</button>
           <button class="act" data-type="walk"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-walk"/></svg></span>Walk</button>
+          <button class="act" data-type="treat"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span>Treat</button>
         </div>
       </div>
-      <div class="foodcard phone-only" id="foodCard"></div>
       <div id="carousel" aria-label="Photos of the puppy">
         <img class="slide" alt=""><img class="slide" alt="">
         <div class="car-cap" id="carCap"></div>
@@ -807,6 +807,14 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
+<div class="modal hidden" id="foodSheet" role="dialog" aria-label="Food today">
+  <div class="box">
+    <h3>Food today</h3>
+    <div id="foodBody"></div>
+    <button class="btn ghost sheetCancel" id="foodDone">Done</button>
+  </div>
+</div>
+
 <div class="modal hidden" id="mealModal" role="dialog" aria-label="How much did he eat?">
   <div class="box">
     <h3>How much did he eat?</h3>
@@ -921,6 +929,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=c2bb10db"></script>
+<script type="module" src="app.js?v=6002aa2e"></script>
 </body>
 </html>

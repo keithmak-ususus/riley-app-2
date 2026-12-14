@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=c2bb10db";
-import { defaults, vapidKey } from "./config.js?v=c2bb10db";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=c2bb10db";
-import { pooDiary } from "./poo.js?v=c2bb10db";
-import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=c2bb10db";
-import { dayPlan } from "./routine.js?v=c2bb10db";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=c2bb10db";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=c2bb10db";
-import { withDefaults } from "./prefs.js?v=c2bb10db";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=c2bb10db";
+import { openStore, DEMO } from "./store.js?v=6002aa2e";
+import { defaults, vapidKey } from "./config.js?v=6002aa2e";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=6002aa2e";
+import { pooDiary } from "./poo.js?v=6002aa2e";
+import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=6002aa2e";
+import { dayPlan } from "./routine.js?v=6002aa2e";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=6002aa2e";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=6002aa2e";
+import { withDefaults } from "./prefs.js?v=6002aa2e";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=6002aa2e";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -816,7 +816,7 @@ function askMeal(fix) {
   });
 }
 // Food card on Log: one daily limit, a bar for what is left, and the meals / treats split. Taps update at once and save after a pause.
-let foodSave, foodPending = {}, foodAdjOpen = false;
+let foodSave, foodPending = {};
 function setFood(patch) {
   Object.assign(shared, patch); Object.assign(foodPending, patch); renderFood(); render();
   clearTimeout(foodSave);
@@ -827,7 +827,7 @@ function setFood(patch) {
   }, 700);
 }
 function renderFood(f = fp()) {
-  const el = $("#foodCard"); if (!el) return;
+  const el = $("#foodBody"); if (!el || $("#foodSheet").classList.contains("hidden")) return;
   const owner = role !== "sitter", name = esc(shared.dogName || "Riley");
   const head = !f.limit ? `Set ${name}'s daily limit` : f.over > 0 ? `${f.over} g over today` : `${f.left} g left today`;
   const bar = (v, max) => `<div class="fbar"><i style="width:${max ? Math.min(100, Math.round((v / max) * 100)) : 0}%"></i></div>`;
@@ -835,19 +835,20 @@ function renderFood(f = fp()) {
     <div class="fbar big${f.over > 0 ? " over" : ""}"><i style="width:${Math.round(f.share * 100)}%"></i></div>
     ${f.limit ? `<div class="fsplit"><div><span>Meals <b>${f.meals}</b> of ${f.mealBudget} g</span>${bar(f.meals, f.mealBudget)}</div>
       ${f.treatBudget ? `<div><span>Treats <b>${f.treats}</b> of ${f.treatBudget} g</span>${bar(f.treats, f.treatBudget)}</div>` : `<div><span>Treats <b>${f.treats}</b> g</span></div>`}</div>` : ""}
-    <button class="btn ghost" id="treatBtn" style="width:100%;margin-top:10px">Treat · ${TREAT_STEP} g</button>
-    ${owner ? `<details class="fadj"${foodAdjOpen || !f.limit ? " open" : ""}><summary>Adjust limit and treat share</summary><div class="fctl"><span class="flab">Daily limit</span>
+    ${owner ? `<div class="fctl"><span class="flab">Daily limit</span>
         <button class="step" data-f="limit" data-d="-1" aria-label="Less food">−</button><b class="fval">${f.limit || "–"}${f.limit ? " g" : ""}</b><button class="step" data-f="limit" data-d="1" aria-label="More food">+</button></div>
       <div class="fctl"><span class="flab">Treats share</span>
-        <button class="step" data-f="pct" data-d="-1" aria-label="Smaller treat share">−</button><b class="fval">${f.pct}%</b><button class="step" data-f="pct" data-d="1" aria-label="Bigger treat share">+</button></div></details>` : ""}`;
+        <button class="step" data-f="pct" data-d="-1" aria-label="Smaller treat share">−</button><b class="fval">${f.pct}%</b><button class="step" data-f="pct" data-d="1" aria-label="Bigger treat share">+</button></div>` : ""}`;
   el.querySelectorAll(".step").forEach((b) => b.onclick = () => {
     const d = +b.dataset.d, cur = fp();
-    if (b.dataset.f === "limit") setFood({ dailyGrams: cleanLimit((cur.limit || (d > 0 ? 0 : 0)) + d * LIMIT_STEP) });
+    if (b.dataset.f === "limit") setFood({ dailyGrams: cleanLimit(cur.limit + d * LIMIT_STEP) });
     else setFood({ treatPct: cleanPct(cur.pct + d * TREAT_STEP) });
   });
-  $("#treatBtn").onclick = () => log("treat");
-  el.querySelector(".fadj")?.addEventListener("toggle", (e) => { foodAdjOpen = e.target.open; });
 }
+const openFood = () => { $("#foodSheet").classList.remove("hidden"); renderFood(); };
+$("#tMeal").onclick = openFood;
+$("#tMeal").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFood(); } };
+$("#foodDone").onclick = () => $("#foodSheet").classList.add("hidden");
 // A tick logs the real entry, so the timeline, counts, trip timer and reminders stay in step.
 async function dayTick(b) {
   if (b.done) return dayUntick(b);
@@ -908,7 +909,7 @@ function render() {
   const food = fp();
   $("#tMeal .big").textContent = `${meals.length} of ${n}`;
   $("#tMeal .meals").innerHTML = Array.from({ length: n }, (_, i) => `<span class="${i < meals.length ? "on" : ""}"></span>`).join("");
-  $("#tMeal .sub").textContent = food.limit ? (food.over > 5 ? `${food.over} g over today` : `${food.left} g left today`) : "";
+  $("#tMeal .sub").textContent = food.limit ? (food.over > 5 ? `${food.over} g over today` : `${food.left} g left today`) : "Set daily limit";
   $("#tMeal").className = "tile" + (meals.length > n || food.over > 5 ? " warn" : "");
   renderFood(food);
 
