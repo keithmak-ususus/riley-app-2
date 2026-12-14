@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=6002aa2e";
-import { defaults, vapidKey } from "./config.js?v=6002aa2e";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=6002aa2e";
-import { pooDiary } from "./poo.js?v=6002aa2e";
-import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=6002aa2e";
-import { dayPlan } from "./routine.js?v=6002aa2e";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=6002aa2e";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=6002aa2e";
-import { withDefaults } from "./prefs.js?v=6002aa2e";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=6002aa2e";
+import { openStore, DEMO } from "./store.js?v=f98c0a0f";
+import { defaults, vapidKey } from "./config.js?v=f98c0a0f";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=f98c0a0f";
+import { pooDiary } from "./poo.js?v=f98c0a0f";
+import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=f98c0a0f";
+import { dayPlan, toTemplate, KIND_TITLE } from "./routine.js?v=f98c0a0f";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=f98c0a0f";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=f98c0a0f";
+import { withDefaults } from "./prefs.js?v=f98c0a0f";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=f98c0a0f";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -398,6 +398,12 @@ function toast(msg, buttons = [], ms = 5000) {
   }
   document.body.append(el); toastTimer = setTimeout(() => el.remove(), ms);
 }
+// Every pop-up gets a cross in its corner. It does what the sheet's own Cancel / Done does (so nothing extra is saved or lost).
+document.querySelectorAll(".modal .box").forEach((box) => {
+  const x = document.createElement("button"); x.type = "button"; x.className = "sheetX"; x.setAttribute("aria-label", "Close"); x.textContent = "×";
+  x.onclick = () => { const own = box.querySelector('[id$="Cancel"], [id$="Done"], .sheetCancel[data-acc]'); if (own) own.click(); else box.closest(".modal").classList.add("hidden"); };
+  box.prepend(x);
+});
 // Change when a just-saved entry happened (the sheets' "Change time" link). Returns the new time, or null if left alone.
 async function changeTime(id, ev) {
   const at = await askWhen(`${LABEL[ev.type]} – when?`);
@@ -915,18 +921,7 @@ function render() {
 
   const nb = $("#napBtn"); nb.querySelector("use").setAttribute("href", asleep ? "#i-sun" : "#i-moon"); nb.lastElementChild.textContent = asleep ? "Woke up" : "Nap";
 
-  // Nudge (toilet first, then feeding)
-  const nudge = $("#nudge"); let msg = "", level = "calm", showRoutine = false;
-  if (asleep) msg = "";
-  else if (trip && trip.due <= now) { msg = trip.msg; level = "alert"; showRoutine = true; }
-  else if (trip && trip.due - now <= 5 * MIN) { msg = `Out in ${ago(trip.due - now + 59999)} – ${trip.short}`; level = "warn"; }
-  else if (lo?.type === "out" && trip) { msg = `Nothing last time · supervise, try again ${hm(trip.due)}`; level = "warn"; }
-  else if (meals.length > n) { msg = `${meals.length} meals logged today · double-fed?`; level = "warn"; }
-  else if (meals.length < n && h >= 7 && h < 21 && lm && now - lm.at > 4 * 3600e3) { msg = `Last meal ${ago(now - lm.at)} ago · next due?`; level = "warn"; }
-  else msg = trip ? `All good · next trip out ${hm(trip.due)} (${trip.short})` : `Log ${name}'s first trip outside to start the timer`;
-  nudge.textContent = msg; nudge.className = "nudge " + level;
-  nudge.classList.toggle("hidden", !msg || (level === "calm" && !!trip));   // the tiles already say what's next; speak up only when something needs doing
-  $("#routine").classList.toggle("hidden", !showRoutine);
+  $("#nudge").classList.add("hidden");   // the Next trip out tile says what is due; the old banner and routine steps are gone (they live in the sitter guide)
 
   // Photo of the day
   const todayPhoto = photos.find((p) => p.day === dayKey(now));
@@ -992,7 +987,7 @@ async function logTreatment(kind, atMs, product) {
 }
 
 // Cue dictionary (cues.js): owners add, edit, reorder and remove cues on the Train page; sitters read them in the guide.
-// The toilet routine on the Log screen stays fixed to the trainer's words (GUIDELINES.md); this list is the shared reference.
+// The toilet routine in the sitter guide stays fixed to the trainer's words (GUIDELINES.md); this list is the shared reference.
 const saveCues = (list) => store.setDoc("settings", "main", { cues: normalise(list) });
 const curCues = () => cuesOf(shared, shared.dogName || "Riley");
 function renderCues() {

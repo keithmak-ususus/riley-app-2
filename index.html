@@ -82,9 +82,6 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
   font-weight: 600; font-size: 17px; margin: 8px 0 4px; }
 .nudge.calm { background: none; color: var(--ink); padding: 8px 4px; font-size: 19px; }
 .nudge.warn { background: var(--warn-bg); color: var(--warn); }
-.routine { color: var(--muted); margin: 0; padding: 0 4px; font-size: 14px; line-height: 1.5; }
-.routine p { margin: 0; }
-.routine .r-full { display: none; }
 .photo-nudge { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; padding: 10px 14px;
   background: none; border: 1px solid var(--line-strong); border-radius: var(--r-ctl-lg); font-weight: 500; text-align: left; }
 .photo-nudge span:last-child { margin-left: auto; color: var(--accent-text); }
@@ -296,6 +293,9 @@ label.filebtn { display: flex; align-items: center; justify-content: center; min
 /* One pattern for every follow-up: a bottom sheet (thumb-reachable), a title, the content, then Cancel / primary in one row. */
 .modal { position: fixed; inset: 0; background: var(--scrim); z-index: 15; display: grid; align-items: end; justify-items: center; padding: 0; }
 .modal .box { background: var(--card); border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); width: min(520px, 100%); max-height: calc(100dvh - 24px); overflow-y: auto; border: 1px solid var(--line); border-bottom: 0; animation: sheetup .18s ease-out; }
+.modal .box { position: relative; }
+.sheetX { position: absolute; top: 4px; right: 6px; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font-size: 28px; line-height: 1; cursor: pointer; border-radius: 50%; }
+.sheetX:focus-visible { outline: 2px solid var(--ring); }
 .modal .box::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
 .modal .box h3 { margin: 0 0 4px; }
 .modal .box .btn { min-height: 48px; }
@@ -360,9 +360,6 @@ body.console .demo { margin-top: 2px; padding: 4px 12px; font-size: 13px; }
 body.console main { display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; align-items: start; }
 body.console #today, body.console #health, body.console #log { display: block !important; }
 body.console .nudge { font-size: 20px; padding: 12px 18px; }
-body.console .routine { font-size: 16px; padding: 12px 18px; }
-body.console .routine .r-short { display: none; }
-body.console .routine .r-full { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; row-gap: 4px; margin: 0; padding-left: 20px; }
 body.console .tile { padding: 10px 18px; }
 body.console .tile .big { font-size: 42px; }
 body.console .tile .label, body.console .tile .sub { font-size: 15px; }
@@ -503,15 +500,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <p class="muted" style="font-size:13px;margin:10px 0 0">Based on Royal Kennel Club guidance. Sleep is usually 18–20 h a day; ask your vet.</p>
       </div>
       <div class="nudge calm" id="nudge"></div>
-      <div class="routine hidden" id="routine">
-        <p class="r-short"><b>“Outside”</b> → toilet spot → <b>“Busy busy”</b> → <b>“Good”</b> + treat, then play. Nothing in 5 min? Back in, tap <b>Nothing</b>.</p>
-        <ol class="r-full">
-          <li>Say <b>“Outside”</b>, go to his toilet spot – calm, boring</li>
-          <li>Say <b>“Busy busy”</b>, ignore him until he goes</li>
-          <li>As he finishes: <b>“Good”</b> + treat, <i>then</i> play</li>
-          <li>Nothing in 5 min? Back in, supervise, tap <b>Nothing</b></li>
-        </ol>
-      </div>
       <button class="photo-nudge phone-only hidden" id="photoNudge"><span>Today's photo not taken yet</span><span>Take it</span></button>
       <div class="tiles">
         <div class="tile" id="tOut"><div class="label">Next trip out</div><div class="big">–</div><div class="sub"></div></div>
@@ -929,6 +917,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=6002aa2e"></script>
+<script type="module" src="app.js?v=f98c0a0f"></script>
 </body>
 </html>
