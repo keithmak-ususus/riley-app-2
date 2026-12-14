@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=160622d0";
-import { defaults, vapidKey } from "./config.js?v=160622d0";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=160622d0";
-import { pooDiary } from "./poo.js?v=160622d0";
-import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=160622d0";
-import { dayPlan } from "./routine.js?v=160622d0";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=160622d0";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=160622d0";
-import { withDefaults } from "./prefs.js?v=160622d0";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=160622d0";
+import { openStore, DEMO } from "./store.js?v=aa1383e9";
+import { defaults, vapidKey } from "./config.js?v=aa1383e9";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=aa1383e9";
+import { pooDiary } from "./poo.js?v=aa1383e9";
+import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=aa1383e9";
+import { dayPlan } from "./routine.js?v=aa1383e9";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=aa1383e9";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=aa1383e9";
+import { withDefaults } from "./prefs.js?v=aa1383e9";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=aa1383e9";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -989,7 +989,7 @@ async function logTreatment(kind, atMs, product) {
   toast(`${TREAT[kind]} logged`);
 }
 
-// Cue dictionary (cues.js): owners add, edit, reorder and remove cues in Settings; sitters read them in the guide.
+// Cue dictionary (cues.js): owners add, edit, reorder and remove cues on the Train page; sitters read them in the guide.
 // The toilet routine on the Log screen stays fixed to the trainer's words (GUIDELINES.md); this list is the shared reference.
 const saveCues = (list) => store.setDoc("settings", "main", { cues: normalise(list) });
 const curCues = () => cuesOf(shared, shared.dogName || "Riley");

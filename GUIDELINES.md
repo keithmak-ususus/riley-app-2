@@ -82,4 +82,4 @@ Age bands, based on Royal Kennel Club puppy guidance (8–12 w, 12–16 w, 4–6
 - Night: bed or crate in your room, door open at first.
 
 ## Cue dictionary (reference, in the app)
-Settings → Cues holds the words, sounds and gestures everyone uses, starting with the trainer's "Outside", "Busy busy", "Good" (the marker) and his name ("look at me", not a recall). Owners can add, edit, reorder and remove cues; sitters read them in the guide. The on-screen toilet routine (Log screen and guide) stays fixed to the trainer's words in section 1: editing the dictionary does not change it. If the trainer changes a cue word, update both. **Trainer to confirm** this split.
+Train → Cues holds the words, sounds and gestures everyone uses, starting with the trainer's "Outside", "Busy busy", "Good" (the marker) and his name ("look at me", not a recall). Owners can add, edit, reorder and remove cues; sitters read them in the guide. The on-screen toilet routine (Log screen and guide) stays fixed to the trainer's words in section 1: editing the dictionary does not change it. If the trainer changes a cue word, update both. **Trainer to confirm** this split.

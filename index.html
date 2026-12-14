@@ -598,6 +598,14 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       </div>
       <div id="trainList"></div>
 
+      <h2>Cues</h2>
+      <div class="card">
+        <p class="muted" style="font-size:14px;margin:0 0 8px">The words and gestures everyone uses. Sitters read them in the guide but cannot change them.</p>
+        <div class="list" id="cueList"></div>
+        <button class="btn ghost" id="cueAdd" style="width:100%;margin-top:10px">Add a cue</button>
+        <button class="btn ghost" id="cueReset" style="width:100%;margin-top:8px">Reset to the trainer's cues</button>
+      </div>
+
       <h2>Socialisation</h2>
       <div class="card">
         <div class="coach" id="coachTrain"></div>
@@ -717,12 +725,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <div class="field" style="margin:0"><label for="sWorm">Worming</label><input id="sWorm" type="number" min="7" max="180"></div>
         <div class="field" style="margin:0"><label for="sFlea">Flea &amp; tick</label><input id="sFlea" type="number" min="7" max="180"></div>
       </div>
-      </div></details>
-      <details class="fold"><summary>Cues</summary><div class="foldbody">
-        <p class="muted" style="font-size:14px;margin:0 0 8px">The words and gestures everyone uses. Shown to sitters in the guide, who cannot change them.</p>
-        <div class="list" id="cueList"></div>
-        <button class="btn ghost" id="cueAdd" style="width:100%;margin-top:10px">Add a cue</button>
-        <button class="btn ghost" id="cueReset" style="width:100%;margin-top:8px">Reset to the trainer's cues</button>
       </div></details>
       <details class="fold"><summary>Sitter guide details</summary><div class="foldbody">
       <p class="muted" style="margin:0 4px 10px;font-size:14px">Shown on the sitter guide. Blank is left out.</p>
@@ -918,6 +920,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=160622d0"></script>
+<script type="module" src="app.js?v=aa1383e9"></script>
 </body>
 </html>
