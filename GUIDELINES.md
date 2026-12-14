@@ -78,6 +78,7 @@ These are general guidance. A vet's advice always wins.
 ## 7. Suggested daily routine (`routine.js`)
 Age bands, based on Royal Kennel Club puppy guidance (8–12 w, 12–16 w, 4–6 m, 6 m+) set the awake window, naps, meals, night toilet trips and training focus. Sleep is 18–20 h for a young puppy; the app lowers the assumed total as he grows (19, 17.5, 16, 14 h). **These sleep totals are a planning assumption: confirm with Kate or the vet.**
 - Toilet trips follow section 1, not the plan's wider ranges: hourly while awake (`weeIntervalMin`), 15 min after a meal (the plan says 20), 10 min after play. Stretching the interval stays a manual choice after 3 accident-free days.
+- Meals are spread evenly from just after waking to 3 h before bed (`mealsPerDay` of them); naps bend around meals, not the other way round: a meal inside a nap wakes him early, a meal just before a nap moves a little earlier. The last nap ends well before bed. **Trainer to confirm** this is how Riley is fed.
 - No exercise within 30 min of a meal. Exercise per session is about 5 min per month of age, at most two sessions a day, and walks only appear once `walksFrom` (set from the vet) has passed.
 - Night: bed or crate in your room, door open at first.
 

@@ -179,3 +179,31 @@ test("editor: a new start moves the day with it but not bedtime", () => {
   assert.equal(m.find((x) => x.id === "a").at, "08:00"); assert.equal(m.find((x) => x.id === "b").at, "22:00");
   assert.ok(withStart(l, "06:30", "00:00", "22:00").find((x) => x.id === "a").at >= "00:00");
 });
+
+test("meals are spread through the day, never bunched, at every age", () => {
+  for (const weeks of [8, 10, 14, 20, 30]) {
+    const c = day(weeks), m = of(dayPlan(c), "meal").map((b) => b.at);
+    assert.equal(m.length, c.mealsPerDay, `${weeks} w: number of meals`);
+    for (let i = 1; i < m.length; i++) {
+      const even = (m[m.length - 1] - m[0]) / (m.length - 1);   // what perfectly even spacing would give
+      assert.ok(m[i] - m[i - 1] >= 2.5 * 60 * MIN, `${weeks} w: meals at least 2.5 h apart`);
+      assert.ok(m[i] - m[i - 1] <= even + 75 * MIN, `${weeks} w: gap ${(m[i] - m[i - 1]) / 36e5} h is more than 75 min off even`);
+    }
+    assert.ok(m[0] <= t(c, 8), "first meal soon after waking"); assert.ok(m[m.length - 1] <= t(c, 19, 30), "last meal at least 2.5 h before bed");
+  }
+});
+
+test("re-planning after a nap or wake never adds meals beyond the daily number", () => {
+  const c = day(9), n = c.mealsPerDay;
+  for (const [h, evs] of [[13, [{ type: "sleep", at: t(c, 13) }]], [16, [{ type: "meal", at: t(c, 7) }, { type: "wake", at: t(c, 16) }]],
+    [11, [{ type: "wake", at: t(c, 11) }]], [10, [{ type: "meal", at: t(c, 7) }, { type: "meal", at: t(c, 9, 30) }, { type: "sleep", at: t(c, 10) }]]]) {
+    const p = dayPlan({ ...c, now: t(c, h, 5), events: evs });
+    assert.ok(of(p, "meal").length <= n, `at ${h}:05 plan has ${of(p, "meal").length} meals, more than ${n}`);
+    assert.ok(of(p, "bed").length === 1, "still ends with Bed");
+  }
+});
+
+test("naps never run into bedtime", () => {
+  const c = day(9), p = dayPlan(c), bed = t(c, 22);
+  for (const n of of(p, "nap")) assert.ok(n.at <= bed - 45 * MIN, "last nap ends well before bed");
+});
