@@ -63,7 +63,7 @@ export function coach(c) {
 
   // ---------- food ----------
   const rec = recommendedMeals(weeks, c.size);
-  const portion = (n) => (c.dailyGrams ? ` – about ${Math.round(c.dailyGrams / n)} g each` : "");
+  const portion = (n) => (c.dailyGrams ? ` – about ${Math.round((c.dailyGrams * (100 - (c.treatPct || 0))) / 100 / n)} g each` : "");
   if (arrived && c.mealsPerDay > rec) {
     add({ id: `food-meals-${rec}`, area: "food", level: "do", title: `${name} can move to ${rec} meals a day`,
       body: `At ${wk} weeks the usual guidance is ${rec} meals. Keep the same daily total${c.dailyGrams ? ` (${c.dailyGrams} g)` : ""}, split into ${rec}${portion(rec)}. Watch his weight and appetite.`,
@@ -97,9 +97,9 @@ export function coach(c) {
   if (arrived && (!latestW || now - latestW.at > 8 * DAY)) add({ id: `food-weigh-${dayKey(now)}`, area: "food", level: "soon",
     title: `Weigh ${name} this week`, body: "A weekly weight keeps his food portions and growth chart on track.", source: SOURCES.log,
     action: { label: "Log weight", tab: "health" } });
-  const todayG = c.events.filter((e) => e.type === "meal" && dayKey(e.at) === dayKey(now)).reduce((s, e) => s + (e.grams || 0), 0);
+  const todayG = c.events.filter((e) => (e.type === "meal" || e.type === "treat") && dayKey(e.at) === dayKey(now)).reduce((s, e) => s + (e.grams || 0), 0);
   if (c.dailyGrams && todayG > c.dailyGrams + 5) add({ id: `food-over-${dayKey(now)}`, area: "food", level: "do",
-    title: `Over today's food (${todayG} of ${c.dailyGrams} g)`, body: "Check nobody's double-fed. Training treats count towards the day too.", source: SOURCES.log });
+    title: `Over today's food (${todayG} of ${c.dailyGrams} g)`, body: "Check nobody's double-fed. Treats count towards the day too.", source: SOURCES.log });
 
   // ---------- toilet ----------
   if (arrived) {
