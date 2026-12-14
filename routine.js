@@ -45,22 +45,31 @@ function mealsFor(stage, mealsPerDay) {
 // Build blocks from an awake start to bedtime. `mealsLeft` meals are spread evenly, last one 3 h before bed.
 function build(c, stage, shp, start, bedAt, mealsLeft, firstWindow) {
   const blocks = [], push = (b) => blocks.push({ until: b.at, ...b });
+  // Meals come first: evenly spaced from just after waking to 3 h before bed, so the day is fed evenly.
+  // The naps then bend around them: a meal that falls inside a nap wakes him early (the nap is shortened),
+  // a meal just before a nap moves a little earlier, so he is never fed while asleep or just before settling.
+  const lastMeal = bedAt - 3 * 60 * MIN, first = start + 20 * MIN, rnd = (t) => Math.round(t / (5 * MIN)) * 5 * MIN;
+  const mealAt = Array.from({ length: mealsLeft }, (_, i) =>
+    rnd(mealsLeft === 1 ? first : first + (i * (Math.max(first, lastMeal) - first)) / (mealsLeft - 1)));
   const wins = [];
   for (let t = start; t < bedAt - 10 * MIN;) {
-    const end = Math.min(t + shp.awakeMins * MIN, bedAt);
-    wins.push({ start: t, end, last: end >= bedAt }); t = end + shp.napMins * MIN;
-  }
-  // meal times: evenly spaced targets, each moved to the nearest moment he is awake (never during a nap)
-  const lastMeal = bedAt - 3 * 60 * MIN, first = start + 20 * MIN, mealAt = [];
-  for (let i = 0; i < mealsLeft; i++) {
-    const target = mealsLeft === 1 ? first : first + (i * (Math.max(first, lastMeal) - first)) / (mealsLeft - 1);
-    let best = null;
-    for (const w of wins) {
-      const lo = w.start + 5 * MIN, hi = Math.max(lo, w.end - 30 * MIN), t = Math.min(hi, Math.max(lo, target));
-      if (mealAt.some((m) => Math.abs(m - t) < 60 * MIN)) continue;
-      if (!best || Math.abs(t - target) < Math.abs(best - target)) best = t;
+    let end = Math.min(t + shp.awakeMins * MIN, bedAt), nap = shp.napMins * MIN;
+    // the last cycle before bed: a short nap and a last awake stretch, or no nap at all and stay up until bed
+    if (end < bedAt && bedAt - end < nap + shp.awakeMins * MIN) {
+      const room = bedAt - end;
+      if (room - shp.awakeMins * MIN >= 30 * MIN) nap = room - shp.awakeMins * MIN; else end = bedAt;
     }
-    if (best != null) mealAt.push(Math.round(best / (5 * MIN)) * 5 * MIN);
+    wins.push({ start: t, end, last: end >= bedAt, nap });
+    let next = end + nap;
+    mealAt.forEach((m, i) => {
+      if (m > end - 30 * MIN && m < end && !(end >= bedAt)) mealAt[i] = rnd(Math.max(t + 5 * MIN, end - 30 * MIN));   // too close to nap: a little earlier
+      else if (m >= end && m < end + nap) {
+        if (m - end >= 30 * MIN) next = Math.min(next, m - 5 * MIN);                                               // inside the nap: wake him for it
+        else mealAt[i] = rnd(Math.max(t + 5 * MIN, end - 30 * MIN));
+      }
+    });
+    wins[wins.length - 1].nap = next - end;   // a nap cut short for a meal says so
+    t = next;
   }
   const ageMonths = c.weeks / 4.345, walkMins = Math.round(ageMonths * EXERCISE_MINS_PER_MONTH);
   const walking = c.walksFrom != null && c.now >= c.walksFrom;
@@ -90,7 +99,7 @@ function build(c, stage, shp, start, bedAt, mealsLeft, firstWindow) {
     }
     if (!w.last) {
       push({ at: w.end - 10 * MIN, kind: "out", title: "Out, then settle", hint: "Chew or Kong first, crate when tired" });
-      push({ at: w.end, until: w.end + shp.napMins * MIN, kind: "nap", title: "Nap", hint: shp.napMins ? `about ${Math.round(shp.napMins / 6) / 10} h` : "" });
+      push({ at: w.end, until: w.end + w.nap, kind: "nap", title: "Nap", hint: w.nap ? `about ${Math.round(w.nap / 6e4 / 6) / 10} h` : "" });
     } else {
       push({ at: bedAt - 30 * MIN, kind: "out", title: "Last trip out", hint: "Calm and boring" });
       push({ at: bedAt, until: bedAt, kind: "bed", title: "Bed", hint: stage.nightToilets ? `Expect ${stage.nightToilets} night trip${stage.nightToilets > 1 ? "s" : ""}: quiet, no play` : "Bed or crate in your room" });
@@ -139,7 +148,7 @@ export function dayPlan(c) {
     const awakeFrom = lastState.type === "sleep" ? lastState.at + shp.napMins * MIN : lastState.at;
     if (awakeFrom < bedAt - 30 * MIN) {
       const keep = blocks.filter((b) => b.at < lastState.at);
-      const rest = build(ctx, stage, shp, awakeFrom, bedAt, Math.max(0, meals - mealsDone), false);
+      const rest = build(ctx, stage, shp, awakeFrom, bedAt, Math.max(0, meals - Math.max(mealsDone, keep.filter((b) => b.kind === "meal").length)), false);   // meals already planned earlier today count as given
       if (lastState.type === "sleep") keep.push({ at: lastState.at, until: awakeFrom, kind: "nap", title: "Nap", hint: "" });
       // the first block of the re-plan is "out" at the wake time; label it clearly
       if (rest[0]) rest[0] = { ...rest[0], title: "Awake, out for a wee" };
