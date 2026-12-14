@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=aa1383e9";
-import { defaults, vapidKey } from "./config.js?v=aa1383e9";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=aa1383e9";
-import { pooDiary } from "./poo.js?v=aa1383e9";
-import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=aa1383e9";
-import { dayPlan } from "./routine.js?v=aa1383e9";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=aa1383e9";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=aa1383e9";
-import { withDefaults } from "./prefs.js?v=aa1383e9";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=aa1383e9";
+import { openStore, DEMO } from "./store.js?v=c2bb10db";
+import { defaults, vapidKey } from "./config.js?v=c2bb10db";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=c2bb10db";
+import { pooDiary } from "./poo.js?v=c2bb10db";
+import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=c2bb10db";
+import { dayPlan } from "./routine.js?v=c2bb10db";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=c2bb10db";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=c2bb10db";
+import { withDefaults } from "./prefs.js?v=c2bb10db";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=c2bb10db";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -816,7 +816,7 @@ function askMeal(fix) {
   });
 }
 // Food card on Log: one daily limit, a bar for what is left, and the meals / treats split. Taps update at once and save after a pause.
-let foodSave, foodPending = {};
+let foodSave, foodPending = {}, foodAdjOpen = false;
 function setFood(patch) {
   Object.assign(shared, patch); Object.assign(foodPending, patch); renderFood(); render();
   clearTimeout(foodSave);
@@ -835,17 +835,18 @@ function renderFood(f = fp()) {
     <div class="fbar big${f.over > 0 ? " over" : ""}"><i style="width:${Math.round(f.share * 100)}%"></i></div>
     ${f.limit ? `<div class="fsplit"><div><span>Meals <b>${f.meals}</b> of ${f.mealBudget} g</span>${bar(f.meals, f.mealBudget)}</div>
       ${f.treatBudget ? `<div><span>Treats <b>${f.treats}</b> of ${f.treatBudget} g</span>${bar(f.treats, f.treatBudget)}</div>` : `<div><span>Treats <b>${f.treats}</b> g</span></div>`}</div>` : ""}
-    ${owner ? `<div class="fctl"><span class="flab">Daily limit</span>
+    <button class="btn ghost" id="treatBtn" style="width:100%;margin-top:10px">Treat · ${TREAT_STEP} g</button>
+    ${owner ? `<details class="fadj"${foodAdjOpen || !f.limit ? " open" : ""}><summary>Adjust limit and treat share</summary><div class="fctl"><span class="flab">Daily limit</span>
         <button class="step" data-f="limit" data-d="-1" aria-label="Less food">−</button><b class="fval">${f.limit || "–"}${f.limit ? " g" : ""}</b><button class="step" data-f="limit" data-d="1" aria-label="More food">+</button></div>
       <div class="fctl"><span class="flab">Treats share</span>
-        <button class="step" data-f="pct" data-d="-1" aria-label="Smaller treat share">−</button><b class="fval">${f.pct}%</b><button class="step" data-f="pct" data-d="1" aria-label="Bigger treat share">+</button></div>` : ""}
-    <button class="btn ghost" id="treatBtn" style="width:100%;margin-top:8px">Treat · ${TREAT_STEP} g</button>`;
+        <button class="step" data-f="pct" data-d="-1" aria-label="Smaller treat share">−</button><b class="fval">${f.pct}%</b><button class="step" data-f="pct" data-d="1" aria-label="Bigger treat share">+</button></div></details>` : ""}`;
   el.querySelectorAll(".step").forEach((b) => b.onclick = () => {
     const d = +b.dataset.d, cur = fp();
     if (b.dataset.f === "limit") setFood({ dailyGrams: cleanLimit((cur.limit || (d > 0 ? 0 : 0)) + d * LIMIT_STEP) });
     else setFood({ treatPct: cleanPct(cur.pct + d * TREAT_STEP) });
   });
   $("#treatBtn").onclick = () => log("treat");
+  el.querySelector(".fadj")?.addEventListener("toggle", (e) => { foodAdjOpen = e.target.open; });
 }
 // A tick logs the real entry, so the timeline, counts, trip timer and reminders stay in step.
 async function dayTick(b) {
