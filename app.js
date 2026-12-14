@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=f98c0a0f";
-import { defaults, vapidKey } from "./config.js?v=f98c0a0f";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=f98c0a0f";
-import { pooDiary } from "./poo.js?v=f98c0a0f";
-import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=f98c0a0f";
-import { dayPlan, toTemplate, KIND_TITLE } from "./routine.js?v=f98c0a0f";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=f98c0a0f";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=f98c0a0f";
-import { withDefaults } from "./prefs.js?v=f98c0a0f";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=f98c0a0f";
+import { openStore, DEMO } from "./store.js?v=f36c6c46";
+import { defaults, vapidKey } from "./config.js?v=f36c6c46";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=f36c6c46";
+import { pooDiary } from "./poo.js?v=f36c6c46";
+import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=f36c6c46";
+import { dayPlan, toTemplate, KIND_TITLE } from "./routine.js?v=f36c6c46";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=f36c6c46";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=f36c6c46";
+import { withDefaults } from "./prefs.js?v=f36c6c46";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=f36c6c46";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
