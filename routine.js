@@ -117,6 +117,32 @@ export function toTemplate(blocks) {
   return blocks.filter((b) => KIND_TITLE[b.kind]).map((b, i) => ({ id: b.id || `b${i}`, at: hhmm(b.at), kind: b.kind, title: b.title, hint: b.hint || "" }));
 }
 
+// ---- Day editor helpers (pure). A draft is the template list above; the editor groups it by kind. ----
+export const KIND_LABEL = { out: "Toilet trips", meal: "Meals", nap: "Naps", train: "Training", play: "Play", walk: "Walks", bed: "Bedtime" };
+export const KIND_ORDER = ["out", "meal", "nap", "train", "play", "walk", "bed"];
+const toMin = (hm) => { const [h, m] = String(hm || "00:00").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+const fromMin = (m) => { const v = Math.max(0, Math.min(1435, Math.round(m / 5) * 5)); return String(Math.floor(v / 60)).padStart(2, "0") + ":" + String(v % 60).padStart(2, "0"); };
+// Where an item type usually sits in the day: [earliest after the start, latest before bed] in minutes.
+const SPREAD = { out: [0, 30], meal: [20, 180], nap: [45, 120], train: [60, 120], play: [60, 120], walk: [90, 150] };
+export function spreadTimes(kind, n, start, bed) {
+  const s = toMin(start), b = toMin(bed);
+  if (kind === "bed") return n > 0 ? [fromMin(b)] : [];
+  const [lead, tail] = SPREAD[kind] || [60, 120];
+  const a = s + lead, z = Math.max(a, b - tail);
+  return Array.from({ length: Math.max(0, n) }, (_, i) => fromMin(n === 1 ? (kind === "meal" || kind === "out" ? a : (a + z) / 2) : a + (i * (z - a)) / (n - 1)));
+}
+// Show, hide or change how many of one type: the times are re-spaced evenly (existing ids and names are reused).
+export function withCount(list, kind, n, start, bed, id = () => Math.random().toString(36).slice(2, 9)) {
+  const mine = list.filter((x) => x.kind === kind), times = spreadTimes(kind, n, start, bed);
+  const made = times.map((at, i) => ({ id: mine[i]?.id || id(), at, kind, title: mine[i]?.title || KIND_TITLE[kind], hint: mine[i]?.hint ?? KIND_HINT[kind] ?? "" }));
+  return [...list.filter((x) => x.kind !== kind), ...made].sort((x, y) => x.at.localeCompare(y.at));
+}
+// A new start of day moves every time with it (bedtime stays where it is).
+export function withStart(list, oldStart, newStart, bed) {
+  const d = toMin(newStart) - toMin(oldStart), cap = toMin(bed) - 5;
+  return list.map((x) => (x.kind === "bed" ? x : { ...x, at: fromMin(Math.min(cap, Math.max(0, toMin(x.at) + d))) })).sort((x, y) => x.at.localeCompare(y.at));
+}
+
 export function dayPlan(c) {
   const day0 = new Date(c.now).setHours(0, 0, 0, 0), weeks = (c.now - c.dob) / WEEK;
   const stage = stageFor(weeks), ctx = { ...c, day0, weeks };

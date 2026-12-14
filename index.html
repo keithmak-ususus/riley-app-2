@@ -260,13 +260,20 @@ body:not(.console):not(.sitter) #log.day > :not(#logSeg):not(#dayView) { display
 label.filebtn { display: flex; align-items: center; justify-content: center; min-height: 44px; width: 100%; box-sizing: border-box; cursor: pointer; }
 .moretip { display: block; min-height: 44px; padding: 0 4px; background: none; border: 0; text-align: left; color: var(--accent); font-weight: 650; font-size: 14px; }
 .dayhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; }
-.erow { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-ctl); margin-bottom: 6px; }
-.erow .ic { flex: none; width: 22px; text-align: center; }
-.erow input, .erow select { min-height: 44px; border: 1.5px solid var(--line-strong); border-radius: var(--r-ctl); background: var(--bg); padding: 0 8px; font-size: 15px; color: inherit; }
-.erow .et { flex: none; width: 112px; }
-.erow .en { flex: 1; min-width: 0; }
-.erow .ex { flex: none; width: 44px; height: 44px; font-size: 22px; border-radius: var(--r-ctl); background: none; color: var(--muted); }
-.erow.eadd { background: none; border-style: dashed; flex-wrap: wrap; }
+.dkind { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 8px; }
+.dkind.off { background: none; }
+.dk-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 16px; }
+.dk-head input { width: 140px; min-height: 44px; border: 1px solid var(--line-strong); border-radius: var(--r-ctl); background: var(--bg); padding: 0 10px; font-size: 16px; color: inherit; }
+.dk-note { font-size: 14px; margin: 0 0 4px; }
+.dk-switch { flex: none; width: 52px; height: 44px; border: 0; background: none; padding: 0; cursor: pointer; position: relative; }
+.dk-switch::before { content: ""; position: absolute; left: 0; top: 10px; width: 52px; height: 28px; border-radius: 14px; background: var(--line-strong); }
+.dk-switch i { position: absolute; left: 4px; top: 14px; width: 20px; height: 20px; border-radius: 50%; background: var(--card); transition: transform .12s; }
+.dk-switch[aria-checked="true"]::before { background: var(--accent); }
+.dk-switch[aria-checked="true"] i { transform: translateX(24px); background: var(--accent-ink); }
+.dk-switch:focus-visible { outline: 2px solid var(--ring); border-radius: 14px; }
+.dtimes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 4px; }
+.dtimes input { min-height: 44px; min-width: 0; border: 1px solid var(--line-strong); border-radius: var(--r-ctl); background: var(--bg); padding: 0 6px; font-size: 16px; color: inherit; text-align: center; }
+.step:disabled { opacity: .35; cursor: default; }
 .hist { margin-top: 10px; font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 15px; min-height: 44px; }
 .check input { width: 24px; height: 24px; }
@@ -917,6 +924,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=f98c0a0f"></script>
+<script type="module" src="app.js?v=77ced49f"></script>
 </body>
 </html>
