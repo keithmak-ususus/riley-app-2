@@ -96,6 +96,17 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .tile .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .tile.warn .big { color: var(--warn); }
 .tile.alert .big { color: var(--alert); }
+
+.foodcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
+.foodcard .fhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 16px; }
+.fbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; }
+.fbar i { display: block; height: 100%; background: var(--ok); border-radius: 3px; }
+.fbar.big { height: 10px; margin: 8px 0 10px; border-radius: 5px; } .fbar.big i { border-radius: 5px; }
+.fbar.over i { background: var(--warn); }
+.fsplit { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 13px; color: var(--muted); } .fsplit b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.fctl { display: flex; align-items: center; gap: 8px; margin-top: 8px; } .fctl .flab { flex: 1; font-size: 15px; }
+.fctl .step { width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 22px; font: inherit; font-size: 22px; cursor: pointer; }
+.fctl .fval { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; font-size: 18px; }
 .meals { display: flex; gap: 6px; margin-top: 8px; }
 .meals span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
 .meals span.on { background: var(--ok); }
@@ -505,6 +516,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <div class="tile" id="tOut"><div class="label">Next trip out</div><div class="big">–</div><div class="sub"></div></div>
         <div class="tile" id="tMeal"><div class="label">Meals today</div><div class="big">–</div><div class="meals"></div><div class="sub"></div></div>
       </div>
+      <div class="foodcard phone-only" id="foodCard"></div>
       <div id="actions">
         <div class="group-label has-hint">Outside<span class="earlier" id="earlierHint">Hold a button to log earlier</span></div>
         <div class="actions out">
@@ -689,7 +701,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <details class="fold"><summary>Food</summary><div class="foldbody">
       <div class="two form" style="margin:0 0 12px">
         <div class="field" style="margin:0"><label for="sMeals">Meals per day</label><input id="sMeals" type="number" min="1" max="6"></div>
-        <div class="field" style="margin:0"><label for="sGrams">Daily food (g, from bag)</label><input id="sGrams" type="number" min="0" max="2000" inputmode="numeric"></div>
+        <div class="field" style="margin:0"><label for="sGrams">Daily limit, meals + treats (g)</label><input id="sGrams" type="number" min="0" max="2000" inputmode="numeric"></div>
       </div>
       </div></details>
       <details class="fold"><summary>Toilet</summary><div class="foldbody">
@@ -906,6 +918,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=9a0d1329"></script>
+<script type="module" src="app.js?v=160622d0"></script>
 </body>
 </html>

@@ -1,12 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=9a0d1329";
-import { defaults, vapidKey } from "./config.js?v=9a0d1329";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=9a0d1329";
-import { pooDiary } from "./poo.js?v=9a0d1329";
-import { dayPlan } from "./routine.js?v=9a0d1329";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=9a0d1329";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=9a0d1329";
-import { withDefaults } from "./prefs.js?v=9a0d1329";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=9a0d1329";
+import { openStore, DEMO } from "./store.js?v=160622d0";
+import { defaults, vapidKey } from "./config.js?v=160622d0";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=160622d0";
+import { pooDiary } from "./poo.js?v=160622d0";
+import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=160622d0";
+import { dayPlan } from "./routine.js?v=160622d0";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=160622d0";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=160622d0";
+import { withDefaults } from "./prefs.js?v=160622d0";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=160622d0";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -16,13 +17,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 const MIN = 60000, DAY = 864e5, WEEK = 7 * DAY;
 const LABEL = { wee: "Wee outside", poo: "Poo outside", out: "Out – nothing", acc_wee: "Wee indoors", acc_poo: "Poo indoors",
-  meal: "Meal", play: "Play / training", excited: "Visitors / excited", sleep: "Fell asleep", wake: "Woke up", walk: "Walk" };
+  meal: "Meal", treat: "Treat", play: "Play / training", excited: "Visitors / excited", sleep: "Fell asleep", wake: "Woke up", walk: "Walk" };
 // Optional poo detail (issue #11). General notes for the vet, never a diagnosis.
 const SHAPES = { firm: "Firm", soft: "Soft", loose: "Loose", watery: "Watery" };
 const COLOURS = { usual: "Usual", dark: "Dark", pale: "Pale", green: "Green or yellow", red: "Red-streaked" };
 const isPoo = (t) => t === "poo" || t === "acc_poo";
 const pooDetail = (e) => [SHAPES[e.shape], COLOURS[e.colour], e.note].filter(Boolean).join(" · ");
-const EMOJI = { wee: "💧", poo: "💩", out: "🚪", acc_wee: "⚠️", acc_poo: "⚠️", meal: "🍽️", play: "🎾", excited: "🎉",
+const EMOJI = { wee: "💧", poo: "💩", out: "🚪", acc_wee: "⚠️", acc_poo: "⚠️", meal: "🍽️", treat: "🦴", play: "🎾", excited: "🎉",
   sleep: "😴", wake: "☀️", walk: "🦮" };
 const TREAT = { worming: "Worming", flea: "Flea & tick" };
 
@@ -437,7 +438,8 @@ function pooPrompt(id, ev, msg) {
   $("#pooTime").onclick = async () => { clearTimeout(pooTimer); await changeTime(id, ev); arm(); };
   sheet.classList.remove("hidden"); arm();
 }
-const portion = () => (shared.dailyGrams ? Math.round(shared.dailyGrams / Math.max(1, shared.mealsPerDay || 4)) : 0);
+const fp = (list = events) => foodPlan({ dailyGrams: shared.dailyGrams, treatPct: shared.treatPct, mealsPerDay: shared.mealsPerDay, events: list });
+const portion = () => fp().portion;
 
 async function log(type, at = Date.now(), grams) {
   const by = await who(`${LABEL[type]} – who's logging?`);
@@ -445,6 +447,7 @@ async function log(type, at = Date.now(), grams) {
   const ev = { type, at, by };
   if (store.user()) ev.byUid = store.user().uid;   // lets a sitter edit or undo only their own entries
   if (type === "meal") { const g = grams !== undefined ? grams : portion(); if (g > 0) ev.grams = g; }
+  if (type === "treat") ev.grams = grams !== undefined ? grams : TREAT_STEP;
   const id = await store.add("events", ev);
   navigator.vibrate?.(30);
   const undo = ["Undo", () => store.remove("events", id)];
@@ -454,6 +457,7 @@ async function log(type, at = Date.now(), grams) {
   else if (type === "out") toast(`Logged${when} · supervise, try again in 10–15 min`, [undo], 8000);
   else if (type === "meal" && grams === undefined) mealFollowUp(id, ev, undo);
   else if (type === "meal") toast(`Meal${ev.grams ? ` · ${ev.grams} g` : ""} logged${when}`, [undo], 5000);
+  else if (type === "treat") toast(`Treat · ${ev.grams} g${when}`, [undo, ...[10, 20].map((g) => [`${g} g`, () => store.update("events", id, { grams: g })])], 6000);
   else if (isPoo(type)) pooPrompt(id, ev, `${LABEL[type]} logged${when}`);
   else toast(`${LABEL[type]} logged${when}`, [undo]);
 }
@@ -492,11 +496,11 @@ function askWhen(title) {
 
 // Edit an existing entry's time (and grams, for meals). Keeps the entry on its original day.
 function editEntry(ev) {
-  const modal = $("#editModal"), err = $("#editErr"), isMeal = ev.type === "meal";
+  const modal = $("#editModal"), err = $("#editErr"), isMeal = ev.type === "meal" || ev.type === "treat";
   $("#editTitle").textContent = `${LABEL[ev.type] || ev.type}`;
   $("#editTime").value = hm(ev.at);
   $("#editGramsWrap").classList.toggle("hidden", !isMeal);
-  $("#editGrams").value = ev.grams ?? portion() ?? "";
+  $("#editGrams").value = ev.grams ?? (ev.type === "treat" ? TREAT_STEP : portion()) ?? "";
   const poo = isPoo(ev.type), pick = { shape: ev.shape || "", colour: ev.colour || "" };
   $("#editPoo").classList.toggle("hidden", !poo);
   $("#editNote").value = ev.note || "";
@@ -632,7 +636,7 @@ const nextTrip = (lo, now) => planTrip(lo, { events, name: shared.dogName || "Ri
 function suggestions() {
   return coach({
     now: Date.now(), name: shared.dogName, dob: dob(), arrival: arrival(), size: shared.adultSize,
-    mealsPerDay: +shared.mealsPerDay || 4, dailyGrams: +shared.dailyGrams || 0, gramsSetWeight: shared.gramsSetWeight,
+    mealsPerDay: +shared.mealsPerDay || 4, dailyGrams: +shared.dailyGrams || 0, treatPct: cleanPct(shared.treatPct), gramsSetWeight: shared.gramsSetWeight,
     weeIntervalMin: +shared.weeIntervalMin || 60, intervals: shared.intervals,
     events, weights, treatments, training, dismissed: shared.dismissed,
   });
@@ -790,8 +794,7 @@ async function mealFollowUp(id, ev, undo) {
 function askMeal(fix) {
   return new Promise((resolve) => {
     const modal = $("#mealModal"), input = $("#mealG"), after = $("#mealAfter");
-    const target = +shared.dailyGrams || 0, usual = portion();
-    const fed = today().filter((e) => e.type === "meal" && e.id !== fix?.id).reduce((s, e) => s + (e.grams || 0), 0), left = Math.max(0, target - fed);
+    const p = fp(events.filter((e) => e.id !== fix?.id)), usual = p.portion, target = p.mealBudget, fed = p.meals, left = p.mealsLeft;
     $("#mealStats").innerHTML = target
       ? [["Target", `${target} g`], ["Fed", `${fed} g`], ["Left", `${left} g`]].map(([l, v]) => `<span class="chip">${l} <b>${v}</b></span>`).join("")
       : `<span class="chip">Fed today <b>${fed} g</b></span>`;
@@ -803,7 +806,7 @@ function askMeal(fix) {
     for (const [label, g] of [["Usual", usual], ["Half", Math.round(usual / 2)]]) if (g) { const b = document.createElement("button"); b.type = "button"; b.textContent = `${label} · ${g} g`; b.onclick = () => { input.value = g; upd(); }; q.append(b); }
     const upd = () => {
       const v = +input.value || 0;
-      after.textContent = !target ? "Set daily food in Settings to see a target." : target - fed - v >= 0 ? `${target - fed - v} g left after this meal` : `${fed + v - target} g over today's target`;
+      after.textContent = !p.limit ? "Set the daily limit on the Log screen to see a target." : target - fed - v >= 0 ? `${target - fed - v} g of meals left after this one` : `${fed + v - target} g over today's meal share`;
     };
     input.oninput = upd; upd();
     const done = (v) => { modal.classList.add("hidden"); resolve(v); };
@@ -811,6 +814,38 @@ function askMeal(fix) {
     $("#mealSave").onclick = () => done(Math.max(0, Math.round(+input.value || 0)));
     modal.classList.remove("hidden"); input.focus();
   });
+}
+// Food card on Log: one daily limit, a bar for what is left, and the meals / treats split. Taps update at once and save after a pause.
+let foodSave, foodPending = {};
+function setFood(patch) {
+  Object.assign(shared, patch); Object.assign(foodPending, patch); renderFood(); render();
+  clearTimeout(foodSave);
+  foodSave = setTimeout(() => {
+    const out = foodPending; foodPending = {};
+    if ("dailyGrams" in out) { out.gramsSetWeight = weights.length ? weights[weights.length - 1].kg : null; out.gramsSetAt = Date.now(); }
+    store.setDoc("settings", "main", out);
+  }, 700);
+}
+function renderFood(f = fp()) {
+  const el = $("#foodCard"); if (!el) return;
+  const owner = role !== "sitter", name = esc(shared.dogName || "Riley");
+  const head = !f.limit ? `Set ${name}'s daily limit` : f.over > 0 ? `${f.over} g over today` : `${f.left} g left today`;
+  const bar = (v, max) => `<div class="fbar"><i style="width:${max ? Math.min(100, Math.round((v / max) * 100)) : 0}%"></i></div>`;
+  el.innerHTML = `<div class="fhead"><b>${head}</b><span class="muted">${f.limit ? `${f.eaten} of ${f.limit} g` : "grams a day"}</span></div>
+    <div class="fbar big${f.over > 0 ? " over" : ""}"><i style="width:${Math.round(f.share * 100)}%"></i></div>
+    ${f.limit ? `<div class="fsplit"><div><span>Meals <b>${f.meals}</b> of ${f.mealBudget} g</span>${bar(f.meals, f.mealBudget)}</div>
+      ${f.treatBudget ? `<div><span>Treats <b>${f.treats}</b> of ${f.treatBudget} g</span>${bar(f.treats, f.treatBudget)}</div>` : `<div><span>Treats <b>${f.treats}</b> g</span></div>`}</div>` : ""}
+    ${owner ? `<div class="fctl"><span class="flab">Daily limit</span>
+        <button class="step" data-f="limit" data-d="-1" aria-label="Less food">−</button><b class="fval">${f.limit || "–"}${f.limit ? " g" : ""}</b><button class="step" data-f="limit" data-d="1" aria-label="More food">+</button></div>
+      <div class="fctl"><span class="flab">Treats share</span>
+        <button class="step" data-f="pct" data-d="-1" aria-label="Smaller treat share">−</button><b class="fval">${f.pct}%</b><button class="step" data-f="pct" data-d="1" aria-label="Bigger treat share">+</button></div>` : ""}
+    <button class="btn ghost" id="treatBtn" style="width:100%;margin-top:8px">Treat · ${TREAT_STEP} g</button>`;
+  el.querySelectorAll(".step").forEach((b) => b.onclick = () => {
+    const d = +b.dataset.d, cur = fp();
+    if (b.dataset.f === "limit") setFood({ dailyGrams: cleanLimit((cur.limit || (d > 0 ? 0 : 0)) + d * LIMIT_STEP) });
+    else setFood({ treatPct: cleanPct(cur.pct + d * TREAT_STEP) });
+  });
+  $("#treatBtn").onclick = () => log("treat");
 }
 // A tick logs the real entry, so the timeline, counts, trip timer and reminders stay in step.
 async function dayTick(b) {
@@ -869,11 +904,12 @@ function render() {
 
   // Meals + grams
   const n = Math.max(1, +shared.mealsPerDay || 4), meals = today().filter((e) => e.type === "meal");
-  const grams = meals.reduce((s, e) => s + (e.grams || 0), 0), target = +shared.dailyGrams || 0;
+  const food = fp();
   $("#tMeal .big").textContent = `${meals.length} of ${n}`;
   $("#tMeal .meals").innerHTML = Array.from({ length: n }, (_, i) => `<span class="${i < meals.length ? "on" : ""}"></span>`).join("");
-  $("#tMeal .sub").textContent = target ? `${grams} of ${target} g` : "";
-  $("#tMeal").className = "tile" + (meals.length > n || (target && grams > target + 5) ? " warn" : "");
+  $("#tMeal .sub").textContent = food.limit ? (food.over > 5 ? `${food.over} g over today` : `${food.left} g left today`) : "";
+  $("#tMeal").className = "tile" + (meals.length > n || food.over > 5 ? " warn" : "");
+  renderFood(food);
 
   const nb = $("#napBtn"); nb.querySelector("use").setAttribute("href", asleep ? "#i-sun" : "#i-moon"); nb.lastElementChild.textContent = asleep ? "Woke up" : "Nap";
 
@@ -919,7 +955,7 @@ function renderToday() {
   if (!t.length) { tl.innerHTML = `<div class="empty">Nothing logged yet today</div>`; return; }
   [...t].reverse().forEach((e, i) => {
     const row = document.createElement("div"); row.className = "row";
-    const isMeal = e.type === "meal";
+    const isMeal = e.type === "meal" || e.type === "treat";
     const detail = isPoo(e.type) ? pooDetail(e) : "";
     const mine = role !== "sitter" || e.byUid === store.user()?.uid;
     const hint = mine && detail ? esc(detail) : "";
@@ -1400,7 +1436,7 @@ function renderGuide() {
   const contact = (label, who, phone, addr) => (who || phone || addr) ? `<div class="contact"><div><b>${esc(label)}</b>${who ? `<br>${esc(who)}` : ""}${addr ? `<br><span class="muted">${esc(addr)}</span>` : ""}</div>${phone ? `<a class="call" href="${esc(phoneHref(phone))}">📞 ${esc(phone)}</a>` : ""}</div>` : "";
 
   const meals = `<p class="big">${n} meal${n === 1 ? "" : "s"} a day${per ? ` · ${per} g each` : ""}</p>
-    ${per ? `<p class="muted">${esc(shared.dailyGrams)} g in total for the day.</p>` : `<p class="muted">Portion not set yet – follow the feeding guide on the bag.</p>`}
+    ${per ? `<p class="muted">${esc(shared.dailyGrams)} g in total for the day${cleanPct(shared.treatPct) ? `, of which ${cleanPct(shared.treatPct)}% (${fp().treatBudget} g) is for treats` : ""}.</p>` : `<p class="muted">Portion not set yet – follow the feeding guide on the bag.</p>`}
     ${shared.foodBrand ? `<p>Food: <b>${esc(shared.foodBrand)}</b></p>` : ""}
     ${shared.mealTimes ? `<p>Meal times: <b>${esc(shared.mealTimes)}</b></p>` : ""}`;
 
