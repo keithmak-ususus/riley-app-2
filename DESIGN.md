@@ -137,6 +137,8 @@ components:
 
 The app is a warm, well-lit household noticeboard. It is pinned to the kitchen wall on the iPad and sits in a pocket on two phones. One clear next action, plain big figures, and everything attributed to a person so nobody has to ask "when did he last go out?". It is practical before it is cute, and calm before it is clever. It is used one-handed, in the garden, at 6am, by tired people, so nothing is small, quiet or slow.
 
+**Type floor and two border strengths.** Nothing reads below 13px (tab labels, tags, badges) and secondary text is 14px, because the app is read at arm's length, outdoors, by tired people. Containers (cards, lists, tiles, folds, dividers) use `--line`; anything you tap or type in (action buttons, ghost buttons, inputs, steppers, chips) uses `--line-strong`, which is at least 3:1 against its surface in light (3.7), dark (3.4) and night (3.4), so a control still shows in sunlight.
+
 **Minimal means subtraction.** Structure comes from white space, 1px borders (`--line`), consistent radii and type size. Cards, tiles and lists are bordered boxes on a plain background (the shadcn "card"), with no shadows and no tinted panels except when something needs attention. The restyle copies the *look* of shadcn/ui in plain CSS variables: there is no React, Tailwind or build step.
 
 **Key Characteristics:**
@@ -187,7 +189,7 @@ Neutral zinc surfaces with a near-black primary, as in shadcn/ui. Green, amber a
 - **Headline** (700, 30px phone / 34px console, tracking −0.02em): the dog's name. The console clock is 40px bold, tabular.
 - **Title** (650, 16–17px): card and tip headings, buttons.
 - **Body** (400, 16px default, line-height about 1.45 in text blocks): sentences, the toilet routine, coach text.
-- **Label** (600, 13px; 12px for tab labels; section headings 15px uppercase with +0.06em tracking, muted): field labels, sub-lines, group labels, source credits.
+- **Label** (600, 14px; 13px for tab labels and tags; section headings 15px uppercase with +0.06em tracking, muted): field labels, sub-lines, group labels, source credits.
 
 ### Named Rules
 **The Number-First Rule.** A figure someone must read from across the kitchen is Display weight with tabular numerals; its explanation is a quiet Label beneath it.
@@ -238,7 +240,7 @@ One set of hand-drawn inline SVG line icons (`<symbol id="i-…">` sprite at the
 - **Behaviour:** a line icon and a 15–16px label; pressed state scales to 96%. Long-press (about 0.5s) opens the "When?" sheet; a tap logs "now".
 
 ### Tile
-- **Style:** a bordered card (`--card`, 1px `--line`, `--radius`), 12px 14px padding. A quiet 13px label, a 32px Display figure (42px on the console), a muted sub-line.
+- **Style:** a bordered card (`--card`, 1px `--line`, `--radius`), 12px 14px padding. A quiet 14px label, a 32px Display figure (42px on the console), a muted sub-line.
 - **States:** `warn` and `alert` swap to the tinted status background and colour the figure.
 
 ### Nudge (the next-action banner)
@@ -271,7 +273,7 @@ One set of hand-drawn inline SVG line icons (`<symbol id="i-…">` sprite at the
 - **Style:** dimmed backdrop; a 16px-cornered hairline-bordered card; large buttons (min 48–56px); the person picker uses the person colours.
 
 ### Inputs
-- **Style:** 1px line border, 10px corners, 12px padding; labels are 13px muted above.
+- **Style:** 1px line border, 10px corners, 12px padding; labels are 14px muted above.
 
 ## Do's and Don'ts
 
