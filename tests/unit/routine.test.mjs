@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dayPlan, stageFor, shape, STAGES, toTemplate, spreadTimes, withCount, withStart } from "../../routine.js";
+import { dayPlan, stageFor, shape, STAGES, toTemplate, spreadTimes, withCount, withStart, snap } from "../../routine.js";
 
 const dob = new Date(2026, 9, 27).getTime(), WEEK = 7 * 864e5, MIN = 6e4;
 const day = (weeks, extra = {}) => {
@@ -157,7 +157,7 @@ test("an empty list means the suggested day, and a plan can be copied into a tem
 });
 
 test("editor: times for n items are spread between the start of the day and bed", () => {
-  assert.deepEqual(spreadTimes("meal", 4, "07:00", "22:00"), ["07:20", "11:15", "15:05", "19:00"]);
+  assert.deepEqual(spreadTimes("meal", 4, "07:00", "22:00"), ["07:20", "11:10", "15:10", "19:00"]);
   assert.deepEqual(spreadTimes("meal", 1, "07:00", "22:00"), ["07:20"]);
   assert.deepEqual(spreadTimes("bed", 1, "07:00", "22:30"), ["22:30"]); assert.deepEqual(spreadTimes("walk", 0, "07:00", "22:00"), []);
   const out = spreadTimes("out", 12, "06:30", "22:00"); assert.equal(out.length, 12); assert.equal(out[11], "21:30");
@@ -206,4 +206,12 @@ test("re-planning after a nap or wake never adds meals beyond the daily number",
 test("naps never run into bedtime", () => {
   const c = day(9), p = dayPlan(c), bed = t(c, 22);
   for (const n of of(p, "nap")) assert.ok(n.at <= bed - 45 * MIN, "last nap ends well before bed");
+});
+
+test("editor: every time is on a 10-minute block", () => {
+  const ok = (hm) => /^\d\d:\d0$/.test(hm), c = day(9);
+  assert.ok(toTemplate(dayPlan(c).blocks).every((x) => ok(x.at)), "template from the suggested day");
+  for (const k of ["out", "meal", "nap", "train", "play", "walk", "bed"]) for (const n of [1, 3, 7, 12]) assert.ok(spreadTimes(k, n, "06:37", "21:54").every(ok), `${k} x${n}`);
+  assert.ok(withStart([{ id: "a", at: "07:10", kind: "meal", title: "Meal", hint: "" }], "06:30", "06:50", "22:00").every((x) => ok(x.at)));
+  assert.equal(snap("10:52"), "10:50"); assert.equal(snap("10:55"), "11:00"); assert.equal(snap("23:58"), "23:50");
 });

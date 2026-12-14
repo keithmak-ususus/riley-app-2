@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=7d1def6a";
-import { defaults, vapidKey } from "./config.js?v=7d1def6a";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=7d1def6a";
-import { pooDiary } from "./poo.js?v=7d1def6a";
-import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=7d1def6a";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart } from "./routine.js?v=7d1def6a";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=7d1def6a";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=7d1def6a";
-import { withDefaults } from "./prefs.js?v=7d1def6a";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=7d1def6a";
+import { openStore, DEMO } from "./store.js?v=ee0cb608";
+import { defaults, vapidKey } from "./config.js?v=ee0cb608";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=ee0cb608";
+import { pooDiary } from "./poo.js?v=ee0cb608";
+import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=ee0cb608";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=ee0cb608";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=ee0cb608";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=ee0cb608";
+import { withDefaults } from "./prefs.js?v=ee0cb608";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=ee0cb608";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -753,10 +753,10 @@ function renderDayEdit() {
   $("#dayMeta").textContent = "Choose what shows, how many, and when";
   $("#dayEdit").textContent = "Save"; $("#dayCancel").classList.remove("hidden");
   const start = document.createElement("div"); start.className = "dkind";
-  start.innerHTML = `<div class="dk-head"><b>Start of the day</b><input type="time" id="dayStartIn" value="${esc(dayStart)}" aria-label="Start of the day"></div>
+  start.innerHTML = `<div class="dk-head"><b>Start of the day</b><input type="time" step="600" id="dayStartIn" value="${esc(dayStart)}" aria-label="Start of the day"></div>
     <p class="muted dk-note">Moving it moves the day's times with it. Bedtime stays put.</p>`;
   list.append(start);
-  start.querySelector("input").onchange = (e) => { if (!e.target.value) return; dayDraft = withStart(dayDraft, dayStart, e.target.value, draftBed()); dayStart = e.target.value; renderDayEdit(); };
+  start.querySelector("input").onchange = (e) => { if (!e.target.value) return; const v = snap(e.target.value); dayDraft = withStart(dayDraft, dayStart, v, draftBed()); dayStart = v; renderDayEdit(); };
   for (const kind of KIND_ORDER) {
     const items = dayDraft.filter((x) => x.kind === kind), on = items.length > 0, card = document.createElement("div");
     card.className = "dkind" + (on ? "" : " off");
@@ -773,8 +773,8 @@ function renderDayEdit() {
       }
       const times = document.createElement("div"); times.className = "dtimes";
       items.forEach((x, i) => {
-        const inp = document.createElement("input"); inp.type = "time"; inp.value = x.at; inp.setAttribute("aria-label", `${KIND_LABEL[kind]} ${i + 1}${x.title ? ` – ${x.title}` : ""}`);
-        inp.onchange = () => { if (inp.value) { x.at = inp.value; sortDraft(); renderDayEdit(); } };
+        const inp = document.createElement("input"); inp.type = "time"; inp.step = 600; inp.value = x.at; inp.setAttribute("aria-label", `${KIND_LABEL[kind]} ${i + 1}${x.title ? ` – ${x.title}` : ""}`);
+        inp.onchange = () => { if (inp.value) { x.at = snap(inp.value); sortDraft(); renderDayEdit(); } };
         times.append(inp);
       });
       card.append(times);
@@ -795,7 +795,7 @@ function renderDayEdit() {
   list.append(reset);
 }
 $("#dayEdit").onclick = async () => {
-  if (!dayDraft) { dayStart = shared.wakeTime || "06:30"; dayDraft = toTemplate(planNow().blocks); sortDraft(); renderDayEdit(); return; }
+  if (!dayDraft) { dayStart = snap(shared.wakeTime || "06:30"); dayDraft = toTemplate(planNow().blocks); sortDraft(); renderDayEdit(); return; }
   const out = dayDraft.map((x) => ({ ...x, title: (x.title || "").trim() || KIND_TITLE[x.kind] }));
   if (!out.length) { toast("Show at least one thing, or use Reset to suggested"); return; }
   const patch = { routineTimes: out, wakeTime: dayStart }, bed = dayDraft.find((x) => x.kind === "bed");

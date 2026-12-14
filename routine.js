@@ -121,16 +121,18 @@ function build(c, stage, shp, start, bedAt, mealsLeft, firstWindow) {
 // Your own day. A template is [{id, at: "HH:MM", kind, title, hint?}], saved by the household; when present it replaces the suggested plan.
 export const KIND_TITLE = { out: "Out for a wee", meal: "Meal", train: "Train", play: "Play", walk: "Walk", nap: "Nap", bed: "Bed" };
 const KIND_HINT = { out: "“Outside”, then “Busy busy”", meal: "In the playpen", train: "Treats ready", play: "Short and calm", nap: "Chew or Kong first, crate when tired" };
-const hhmm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const hhmm = (ms) => { const d = new Date(ms), m = Math.min(1430, Math.round((d.getHours() * 60 + d.getMinutes()) / 10) * 10); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 export function toTemplate(blocks) {
   return blocks.filter((b) => KIND_TITLE[b.kind]).map((b, i) => ({ id: b.id || `b${i}`, at: hhmm(b.at), kind: b.kind, title: b.title, hint: b.hint || "" }));
 }
 
 // ---- Day editor helpers (pure). A draft is the template list above; the editor groups it by kind. ----
+export const snap = (hm) => fromMin(toMin(hm));   // any "HH:MM" to the nearest 10 minutes
 export const KIND_LABEL = { out: "Toilet trips", meal: "Meals", nap: "Naps", train: "Training", play: "Play", walk: "Walks", bed: "Bedtime" };
 export const KIND_ORDER = ["out", "meal", "nap", "train", "play", "walk", "bed"];
 const toMin = (hm) => { const [h, m] = String(hm || "00:00").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
-const fromMin = (m) => { const v = Math.max(0, Math.min(1435, Math.round(m / 5) * 5)); return String(Math.floor(v / 60)).padStart(2, "0") + ":" + String(v % 60).padStart(2, "0"); };
+export const STEP = 10;   // the editor works in 10-minute blocks, so times always end in 0
+const fromMin = (m) => { const v = Math.max(0, Math.min(1430, Math.round(m / STEP) * STEP)); return String(Math.floor(v / 60)).padStart(2, "0") + ":" + String(v % 60).padStart(2, "0"); };
 // Where an item type usually sits in the day: [earliest after the start, latest before bed] in minutes.
 const SPREAD = { out: [0, 30], meal: [20, 180], nap: [45, 120], train: [60, 120], play: [60, 120], walk: [90, 150] };
 export function spreadTimes(kind, n, start, bed) {
@@ -148,7 +150,7 @@ export function withCount(list, kind, n, start, bed, id = () => Math.random().to
 }
 // A new start of day moves every time with it (bedtime stays where it is).
 export function withStart(list, oldStart, newStart, bed) {
-  const d = toMin(newStart) - toMin(oldStart), cap = toMin(bed) - 5;
+  const d = toMin(newStart) - toMin(oldStart), cap = toMin(bed) - STEP;
   return list.map((x) => (x.kind === "bed" ? x : { ...x, at: fromMin(Math.min(cap, Math.max(0, toMin(x.at) + d))) })).sort((x, y) => x.at.localeCompare(y.at));
 }
 
