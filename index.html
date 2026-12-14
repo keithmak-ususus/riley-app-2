@@ -97,7 +97,7 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .tile.warn .big { color: var(--warn); }
 .tile.alert .big { color: var(--alert); }
 
-.foodcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
+.foodcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-top: 16px; }
 .foodcard .fhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 16px; }
 .fbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; }
 .fbar i { display: block; height: 100%; background: var(--ok); border-radius: 3px; }
@@ -516,7 +516,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <div class="tile" id="tOut"><div class="label">Next trip out</div><div class="big">–</div><div class="sub"></div></div>
         <div class="tile" id="tMeal"><div class="label">Meals today</div><div class="big">–</div><div class="meals"></div><div class="sub"></div></div>
       </div>
-      <div class="foodcard phone-only" id="foodCard"></div>
       <div id="actions">
         <div class="group-label has-hint">Outside<span class="earlier" id="earlierHint">Hold a button to log earlier</span></div>
         <div class="actions out">
@@ -533,6 +532,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
           <button class="act" data-type="walk"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-walk"/></svg></span>Walk</button>
         </div>
       </div>
+      <div class="foodcard phone-only" id="foodCard"></div>
       <div id="carousel" aria-label="Photos of the puppy">
         <img class="slide" alt=""><img class="slide" alt="">
         <div class="car-cap" id="carCap"></div>
