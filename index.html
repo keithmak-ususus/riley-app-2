@@ -186,6 +186,13 @@ svg.chart { width: 100%; height: 120px; display: block; }
 .pdline { font-size: 14px; color: var(--muted); margin: 0 4px 10px; }
 .pdflag { background: var(--warn-bg); color: var(--warn); border-radius: var(--r-ctl); padding: 10px 12px; font-size: 14px; font-weight: 500; margin-bottom: 8px; }
 .pdday { font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 4px 6px; display: flex; justify-content: space-between; }
+.cuerow { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.cuerow:first-child { border-top: 0; }
+.cuerow .cw { flex: 1; min-width: 0; }
+.cuerow .cw b { display: block; overflow-wrap: anywhere; }
+.cuerow .cw span { display: block; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.cuerow button { flex: none; }
+.cueg { margin: 0 0 12px; } .cueg b { font-size: 17px; } .cueg .g { color: var(--muted); }
 .fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); margin-top: 10px; }
 .fold > summary { min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; cursor: pointer; list-style: none; }
 .fold > summary::-webkit-details-marker { display: none; }
@@ -699,6 +706,12 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <div class="field" style="margin:0"><label for="sFlea">Flea &amp; tick</label><input id="sFlea" type="number" min="7" max="180"></div>
       </div>
       </div></details>
+      <details class="fold"><summary>Cues</summary><div class="foldbody">
+        <p class="muted" style="font-size:14px;margin:0 0 8px">The words and gestures everyone uses. Shown to sitters in the guide, who cannot change them.</p>
+        <div class="list" id="cueList"></div>
+        <button class="btn ghost" id="cueAdd" style="width:100%;margin-top:10px">Add a cue</button>
+        <button class="btn ghost" id="cueReset" style="width:100%;margin-top:8px">Reset to the trainer's cues</button>
+      </div></details>
       <details class="fold"><summary>Sitter guide details</summary><div class="foldbody">
       <p class="muted" style="margin:0 4px 10px;font-size:14px">Shown on the sitter guide. Blank is left out.</p>
       <div class="field"><label for="sFood">Food brand</label><input id="sFood" placeholder="e.g. the bag's name"></div>
@@ -836,6 +849,20 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
+<div class="modal hidden" id="cueModal" role="dialog" aria-label="Cue">
+  <div class="box">
+    <h3 id="cueTitle">Cue</h3>
+    <label class="efield">Word or sound<input id="cueWord" maxlength="40" placeholder="e.g. Outside"></label>
+    <label class="efield">Hand gesture (optional)<input id="cueGesture" maxlength="80" placeholder="e.g. flat palm down"></label>
+    <label class="efield">What it means<input id="cueMeaning" maxlength="120"></label>
+    <label class="efield">When to use it<textarea id="cueWhen" rows="2" maxlength="200"></textarea></label>
+    <p class="editErr hidden" id="cueErr" role="alert"></p>
+    <div class="timeRow"><button class="btn ghost" id="cueCancel">Cancel</button><button class="btn" id="cueSave">Save</button></div>
+    <div class="timeRow" id="cueMoves"><button class="btn ghost" id="cueUp">Move up</button><button class="btn ghost" id="cueDown">Move down</button></div>
+    <button class="btn ghost sheetCancel" id="cueDelete" style="margin-top:0">Remove this cue</button>
+  </div>
+</div>
+
 <div class="modal hidden" id="trainModal" role="dialog" aria-label="Edit training">
   <div class="box">
     <h3>Edit training</h3>
@@ -879,6 +906,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=4195e6df"></script>
+<script type="module" src="app.js?v=9a0d1329"></script>
 </body>
 </html>
