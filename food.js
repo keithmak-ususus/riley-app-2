@@ -1,6 +1,6 @@
 // Pure food budget: one daily limit in grams, split between meals and treats by a percentage.
 // foodPlan({dailyGrams, treatGrams, mealsPerDay, events, now}) → numbers for the Log card, meal sheet and coach.
-export const TREAT_STEP = 5, LIMIT_STEP = 10, MAX_LIMIT = 2000, MAX_TREAT_SHARE = 0.5;   // treats can take at most half of the day's limit
+export const TREAT_STEP = 5, TREAT_BUDGET_STEP = 1, LIMIT_STEP = 10, MAX_LIMIT = 2000, MAX_TREAT_SHARE = 0.5;   // treats can take at most half of the day's limit
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+v) || 0));
 // Grams of the daily limit set aside for treats. Older households stored a percentage (treatPct): it is turned into grams until they set grams.

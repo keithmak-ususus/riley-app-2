@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=55a52d10";
-import { defaults, vapidKey } from "./config.js?v=55a52d10";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=55a52d10";
-import { pooDiary } from "./poo.js?v=55a52d10";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP } from "./food.js?v=55a52d10";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=55a52d10";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=55a52d10";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=55a52d10";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=55a52d10";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=55a52d10";
+import { openStore, DEMO } from "./store.js?v=10834e5f";
+import { defaults, vapidKey } from "./config.js?v=10834e5f";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=10834e5f";
+import { pooDiary } from "./poo.js?v=10834e5f";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=10834e5f";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=10834e5f";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=10834e5f";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=10834e5f";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=10834e5f";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=10834e5f";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -910,7 +910,7 @@ function renderFood(f = fp()) {
   el.querySelectorAll(".step").forEach((b) => b.onclick = () => {
     const d = +b.dataset.d, cur = fp();
     if (b.dataset.f === "limit") { const limit = cleanLimit(cur.limit + d * LIMIT_STEP); setFood({ dailyGrams: limit, treatGrams: cleanTreat(cur.treatBudget, limit) }); }
-    else setFood({ treatGrams: cleanTreat(cur.treatBudget + d * TREAT_STEP, cur.limit) });
+    else setFood({ treatGrams: cleanTreat(cur.treatBudget + d * TREAT_BUDGET_STEP, cur.limit) });
   });
 }
 const openFood = () => { $("#foodSheet").classList.remove("hidden"); renderFood(); };
