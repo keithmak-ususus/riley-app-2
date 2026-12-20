@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { dueReminders, routeReminders, withDefaults, DEFAULT_PREFS, TRIP_LEAD, TRIP_EXPIRES } from "../../reminders.js";
+import { dueReminders, routeReminders, withDefaults, isAway, DEFAULT_PREFS, TRIP_LEAD, TRIP_EXPIRES } from "../../reminders.js";
 import { MIN, DAY } from "../../planner.js";
 
 const iso = (s) => Date.parse(s);
@@ -92,6 +92,15 @@ describe("routing to devices", () => {
   test("a message already sent to a device is never sent again, but other devices still get it", () => {
     const m = route([trip], [dev("a"), dev("b")], { sent: new Set(["trip:1|a"]) });
     assert.deepEqual(m.map((x) => x.deviceId), ["b"]);
+  });
+  test("away: a phone is paused until its time, then resumes; other phones are unaffected", () => {
+    const away = (m) => ({ away: { until: NOW + m * MIN } });
+    assert.deepEqual(route([trip, photo], [dev("a", { ...away(60), photo: true })]), []);                                   // during
+    assert.deepEqual(route([trip], [dev("a", away(60)), dev("b")]).map((m) => m.deviceId), ["b"]);                           // the other phone still gets it
+    assert.deepEqual(route([trip], [dev("a", away(-1))]).map((m) => m.deviceId), ["a"]);                                     // after expiry
+    assert.deepEqual(route([trip], [dev("a", { away: { until: 0 } })]).map((m) => m.deviceId), ["a"]);                       // "back home"
+    assert.equal(route([trip], [dev("a", { ...away(60), trip: true, quiet: { on: false } })]).length, 0);                   // other choices don't override it
+    assert.equal(isAway(withDefaults(away(5)), NOW), true); assert.equal(isAway(withDefaults(), NOW), false);
   });
   test("a device with no token is skipped; missing prefs get the defaults", () => {
     assert.deepEqual(route([trip], [{ id: "x", prefs: {} }]), []);

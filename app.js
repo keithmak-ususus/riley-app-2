@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=bdd63e70";
-import { defaults, vapidKey } from "./config.js?v=bdd63e70";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=bdd63e70";
-import { pooDiary } from "./poo.js?v=bdd63e70";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=bdd63e70";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=bdd63e70";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=bdd63e70";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=bdd63e70";
-import { withDefaults } from "./prefs.js?v=bdd63e70";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=bdd63e70";
+import { openStore, DEMO } from "./store.js?v=10834e5f";
+import { defaults, vapidKey } from "./config.js?v=10834e5f";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=10834e5f";
+import { pooDiary } from "./poo.js?v=10834e5f";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=10834e5f";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=10834e5f";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=10834e5f";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=10834e5f";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=10834e5f";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=10834e5f";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -226,6 +226,7 @@ function renderReminders() {
   $("#remTrip").checked = remPrefs.trip; $("#remTreat").checked = remPrefs.treatment; $("#remPhoto").checked = remPrefs.photo;
   $("#remQuiet").checked = remPrefs.quiet.on; $("#remFrom").value = remPrefs.quiet.from; $("#remTo").value = remPrefs.quiet.to;
   $("#remQuietTimes").classList.toggle("hidden", !remPrefs.quiet.on);
+  renderAway();
 }
 async function initReminders() {
   if (role !== "owner" || !store.push) return;
@@ -252,8 +253,44 @@ $("#remOff").onclick = async () => {
   remId = ""; ls.del("riley:push"); renderReminders(); toast("Reminders are off for this device");
 };
 $("#remTest").onclick = () => store.push.test(`${shared.dogName || "Riley"}: test`, "Reminders are working on this device.").catch((e) => toast("Couldn't show it: " + (e.message || e.code)));
+// "I'm out" (#36): pauses this phone's reminders until a time. One tap on the header sets 2 hours; tap again to change or end it.
+const awayNow = () => !!remId && isAway(remPrefs, Date.now());
+function setAway(until) {
+  remPrefs = { ...remPrefs, away: { until } };
+  if (remId) store.setDoc("devices", remId, { prefs: remPrefs, updatedAt: Date.now() });
+  renderAway();
+}
+const tomorrowMorning = () => { const [h, m] = String(shared.wakeTime || "06:30").split(":").map(Number), d = new Date(); d.setHours(h || 6, m || 0, 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime(); };
+function renderAway() {
+  const btn = $("#awayBtn"); if (!btn) return;
+  const on = awayNow(), until = awayUntil(remPrefs), show = !!remId && role === "owner";
+  btn.classList.toggle("hidden", !show); btn.classList.toggle("away", on && show);
+  btn.querySelector("span").textContent = on ? hm(until) : "";
+  btn.setAttribute("aria-label", on ? `Away until ${hm(until)}. Tap to change` : "I'm out: pause reminders on this phone");
+  $("#remAwayText").textContent = on ? `Reminders paused until ${hm(until)}` : "Going out? Pause reminders on this phone.";
+  $("#remAway").textContent = on ? "Change" : "I'm out";
+  if (!$("#awaySheet").classList.contains("hidden")) renderAwaySheet();
+}
+function renderAwaySheet() {
+  const on = awayNow();
+  $("#awayNote").textContent = on ? `Reminders are paused on this phone until ${hm(awayUntil(remPrefs))}. They start again by themselves.` : "Pauses reminders on this phone only. They start again by themselves.";
+  $("#awayBack").classList.toggle("hidden", !on);
+}
+function startAway() {   // the one-tap path
+  if (awayNow()) { $("#awaySheet").classList.remove("hidden"); renderAwaySheet(); return; }
+  setAway(Date.now() + 2 * 36e5);
+  toast(`Reminders paused until ${hm(awayUntil(remPrefs))}`, [["Undo", () => setAway(0)], ["Change", () => { $("#awaySheet").classList.remove("hidden"); renderAwaySheet(); }]], 8000);
+}
+$("#awayBtn").onclick = startAway; $("#remAway").onclick = startAway;
+$("#awayGrid").onclick = (e) => {
+  const h = e.target.closest("button")?.dataset.h; if (!h) return;
+  setAway(h === "morning" ? tomorrowMorning() : Date.now() + +h * 36e5); $("#awaySheet").classList.add("hidden");
+};
+$("#awayHome").onclick = () => { setAway(0); $("#awaySheet").classList.add("hidden"); toast("Welcome home. Reminders are back on"); };
+$("#awayPlus").onclick = () => setAway(Math.max(awayUntil(remPrefs), Date.now()) + 36e5);
+$("#awayDone").onclick = () => $("#awaySheet").classList.add("hidden");
 function savePrefs() {
-  remPrefs = { trip: $("#remTrip").checked, treatment: $("#remTreat").checked, photo: $("#remPhoto").checked,
+  remPrefs = { ...remPrefs, trip: $("#remTrip").checked, treatment: $("#remTreat").checked, photo: $("#remPhoto").checked,
     quiet: { on: $("#remQuiet").checked, from: $("#remFrom").value || "22:00", to: $("#remTo").value || "06:00" } };
   $("#remQuietTimes").classList.toggle("hidden", !remPrefs.quiet.on);
   if (remId) store.setDoc("devices", remId, { prefs: remPrefs, updatedAt: Date.now() });
@@ -955,7 +992,7 @@ function render() {
   const av = $("#hdrPhoto");
   if (latest?.thumb) { if (av.src !== latest.thumb) av.src = latest.thumb; av.classList.remove("hidden"); } else av.classList.add("hidden");
 
-  renderToday(); renderRoutine(); renderCoach(); renderUpcoming(); renderPooDiary(); renderCues(); renderGuide();
+  renderToday(); renderRoutine(); renderCoach(); renderUpcoming(); renderPooDiary(); renderCues(); renderGuide(); renderAway();
   fitCarousel();
 }
 
