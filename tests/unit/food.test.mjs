@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { foodPlan, cleanPct, cleanLimit } from "../../food.js";
+import { foodPlan, cleanTreat, treatGramsOf, cleanLimit } from "../../food.js";
 
 const now = new Date(2026, 11, 14, 15, 0).getTime(), at = (h) => new Date(2026, 11, 14, h).getTime();
-const base = { dailyGrams: 300, treatPct: 10, mealsPerDay: 3, now };
+const base = { dailyGrams: 300, treatGrams: 30, mealsPerDay: 3, now };
 
 test("limit splits into meals and treats", () => {
   const f = foodPlan({ ...base, events: [] });
@@ -21,10 +21,19 @@ test("going over the limit is reported, left stops at zero", () => {
   assert.equal(f.left, 0); assert.equal(f.over, 10); assert.equal(f.share, 1);
 });
 test("no limit set gives zeros and no portion", () => {
-  const f = foodPlan({ dailyGrams: 0, treatPct: 10, mealsPerDay: 4, events: [{ type: "meal", at: at(8), grams: 50 }], now });
+  const f = foodPlan({ dailyGrams: 0, treatGrams: 30, mealsPerDay: 4, events: [{ type: "meal", at: at(8), grams: 50 }], now });
   assert.equal(f.limit, 0); assert.equal(f.portion, 0); assert.equal(f.over, 0); assert.equal(f.eaten, 50);
 });
 test("zero treat share leaves the whole limit for meals; values are clamped", () => {
-  assert.equal(foodPlan({ ...base, treatPct: 0, events: [] }).portion, 100);
-  assert.equal(cleanPct(90), 50); assert.equal(cleanPct(-3), 0); assert.equal(cleanLimit(5000), 2000); assert.equal(cleanLimit("x"), 0);
+  assert.equal(foodPlan({ ...base, treatGrams: 0, events: [] }).portion, 100);
+  assert.equal(cleanTreat(500, 300), 150); assert.equal(cleanTreat(-3, 300), 0); assert.equal(cleanTreat(20, 0), 0); assert.equal(cleanLimit(5000), 2000); assert.equal(cleanLimit("x"), 0);
+});
+
+test("treats are set in grams; an old percentage is converted until grams are set", () => {
+  assert.equal(treatGramsOf({ dailyGrams: 300, treatGrams: 25 }), 25);
+  assert.equal(treatGramsOf({ dailyGrams: 300, treatPct: 10 }), 30);
+  assert.equal(treatGramsOf({ dailyGrams: 300, treatGrams: 0, treatPct: 10 }), 0);   // grams win, even zero
+  assert.equal(treatGramsOf({ dailyGrams: 300 }), 0);
+  const f = foodPlan({ dailyGrams: 300, treatGrams: 40, mealsPerDay: 4, events: [], now });
+  assert.equal(f.treatBudget, 40); assert.equal(f.mealBudget, 260); assert.equal(f.portion, 65);
 });
