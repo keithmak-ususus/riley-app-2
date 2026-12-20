@@ -63,7 +63,7 @@ header { display: flex; align-items: center; gap: 14px; margin: 0 -16px; padding
   background: var(--hdr); border-bottom: 1px solid var(--line); }
 header .title { flex: 1; min-width: 0; }
 header h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
-header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
+header .age { color: var(--muted); font-size: 14px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--line); border: 2px solid var(--card); flex: none; }
 .avatar.mark { display: none; place-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--accent-text); border-color: var(--card); }
 .avatar.mark img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
@@ -71,6 +71,10 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .clock { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; display: none; }
 .iconbtn { background: var(--card); border: 1px solid var(--line-strong); width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--ink); flex: none; display: grid; place-items: center; }
 .iconbtn .ic { width: 22px; height: 22px; }
+.iconbtn span { display: none; }
+.iconbtn.away { width: auto; border-radius: 22px; padding: 0 12px; grid-auto-flow: column; gap: 6px; font-size: 14px; font-weight: 600; background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+.iconbtn.away span { display: inline; white-space: nowrap; }
+.iconbtn.away + .iconbtn { margin-left: -6px; }
 
 /* person badges */
 .badge { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--on-media);
@@ -352,7 +356,7 @@ nav.tabs button.dot::after { content: ""; position: absolute; top: 8px; left: ca
 
 /* ---------- iPad console ---------- */
 body.console { padding: max(12px, env(safe-area-inset-top)) 28px 12px; }
-body.console nav.tabs, body.console .tab-only, body.console #train, body.console #photos,
+body.console nav.tabs, body.console .tab-only, body.console #awayBtn, body.console #train, body.console #photos,
 body.console #coachTodayWrap, body.console #pooWrap, body.console #tlHint, body.console .phone-only { display: none !important; }
 body.console .clock { display: block; }
 .viewback { display: none; }
@@ -489,6 +493,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
     <div class="clock" id="clock"></div>
     <button class="viewback" id="displayToggle" aria-label="Switch to display view"><svg class="ic"><use href="#i-photo"/></svg><span>Display</span></button>
     <button class="viewback" id="phoneView" aria-label="Switch to phone view"><svg class="ic"><use href="#i-phone"/></svg>Phone view</button>
+    <button class="iconbtn tab-only hidden" id="awayBtn" title="I'm out: pause reminders on this phone" aria-label="I'm out: pause reminders on this phone"><svg class="ic"><use href="#i-exit"/></svg><span></span></button>
     <button class="iconbtn tab-only" id="viewToggle" title="Switch to console view" aria-label="Switch to console view"><svg class="ic"><use href="#i-monitor"/></svg></button>
     <button class="iconbtn tab-only" id="gear" title="Settings" aria-label="Settings"><svg class="ic"><use href="#i-sliders"/></svg></button>
   </header>
@@ -662,6 +667,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <p class="muted" id="remMsg" style="font-size:14px;margin:0 0 10px"></p>
         <button class="btn" id="remOn" style="width:100%">Turn on reminders</button>
         <div id="remPrefs" class="hidden">
+          <div class="timeRow" style="margin:0 0 8px;align-items:center"><span id="remAwayText" style="flex:1"></span><button class="btn ghost" id="remAway"></button></div>
           <label class="check"><input type="checkbox" id="remTrip"> A trip outside is due</label>
           <label class="check"><input type="checkbox" id="remTreat"> Treatments and appointments</label>
           <label class="check"><input type="checkbox" id="remPhoto"> Photo of the day (from 18:00)</label>
@@ -838,6 +844,18 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
+<div class="modal hidden" id="awaySheet" role="dialog" aria-label="I'm out">
+  <div class="box">
+    <h3>I'm out</h3>
+    <p class="muted" id="awayNote" style="margin:0 0 10px;font-size:14px"></p>
+    <div class="outGrid" id="awayGrid" style="grid-template-columns:1fr 1fr">
+      <button data-h="1">1 hour</button><button data-h="2">2 hours</button><button data-h="4">4 hours</button><button data-h="morning">Until tomorrow morning</button>
+    </div>
+    <div class="timeRow" id="awayBack" style="margin-top:12px"><button class="btn" id="awayHome">Back home</button><button class="btn ghost" id="awayPlus">+1 hour</button></div>
+    <button class="btn ghost sheetCancel" id="awayDone">Done</button>
+  </div>
+</div>
+
 <div class="modal hidden" id="outModal" role="dialog" aria-label="What happened outside?">
   <div class="box">
     <h3>What happened outside?</h3>
@@ -924,6 +942,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=ee0cb608"></script>
+<script type="module" src="app.js?v=55a52d10"></script>
 </body>
 </html>
