@@ -63,7 +63,7 @@ export function coach(c) {
 
   // ---------- food ----------
   const rec = recommendedMeals(weeks, c.size);
-  const portion = (n) => (c.dailyGrams ? ` – about ${Math.round((c.dailyGrams * (100 - (c.treatPct || 0))) / 100 / n)} g each` : "");
+  const portion = (n) => (c.dailyGrams ? ` – about ${Math.round((c.dailyGrams - (c.treatGrams || 0)) / n)} g each` : "");
   if (arrived && c.mealsPerDay > rec) {
     add({ id: `food-meals-${rec}`, area: "food", level: "do", title: `${name} can move to ${rec} meals a day`,
       body: `At ${wk} weeks the usual guidance is ${rec} meals. Keep the same daily total${c.dailyGrams ? ` (${c.dailyGrams} g)` : ""}, split into ${rec}${portion(rec)}. Watch his weight and appetite.`,

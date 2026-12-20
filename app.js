@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=ee0cb608";
-import { defaults, vapidKey } from "./config.js?v=ee0cb608";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=ee0cb608";
-import { pooDiary } from "./poo.js?v=ee0cb608";
-import { foodPlan, cleanLimit, cleanPct, LIMIT_STEP, TREAT_STEP } from "./food.js?v=ee0cb608";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=ee0cb608";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=ee0cb608";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=ee0cb608";
-import { withDefaults } from "./prefs.js?v=ee0cb608";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=ee0cb608";
+import { openStore, DEMO } from "./store.js?v=8c6c4645";
+import { defaults, vapidKey } from "./config.js?v=8c6c4645";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=8c6c4645";
+import { pooDiary } from "./poo.js?v=8c6c4645";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP } from "./food.js?v=8c6c4645";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=8c6c4645";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=8c6c4645";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=8c6c4645";
+import { withDefaults } from "./prefs.js?v=8c6c4645";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=8c6c4645";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -444,7 +444,7 @@ function pooPrompt(id, ev, msg) {
   $("#pooTime").onclick = async () => { clearTimeout(pooTimer); await changeTime(id, ev); arm(); };
   sheet.classList.remove("hidden"); arm();
 }
-const fp = (list = events) => foodPlan({ dailyGrams: shared.dailyGrams, treatPct: shared.treatPct, mealsPerDay: shared.mealsPerDay, events: list });
+const fp = (list = events) => foodPlan({ dailyGrams: shared.dailyGrams, treatGrams: shared.treatGrams, treatPct: shared.treatPct, mealsPerDay: shared.mealsPerDay, events: list });
 const portion = () => fp().portion;
 
 async function log(type, at = Date.now(), grams) {
@@ -642,7 +642,7 @@ const nextTrip = (lo, now) => planTrip(lo, { events, name: shared.dogName || "Ri
 function suggestions() {
   return coach({
     now: Date.now(), name: shared.dogName, dob: dob(), arrival: arrival(), size: shared.adultSize,
-    mealsPerDay: +shared.mealsPerDay || 4, dailyGrams: +shared.dailyGrams || 0, treatPct: cleanPct(shared.treatPct), gramsSetWeight: shared.gramsSetWeight,
+    mealsPerDay: +shared.mealsPerDay || 4, dailyGrams: +shared.dailyGrams || 0, treatGrams: treatGramsOf(shared), gramsSetWeight: shared.gramsSetWeight,
     weeIntervalMin: +shared.weeIntervalMin || 60, intervals: shared.intervals,
     events, weights, treatments, training, dismissed: shared.dismissed,
   });
@@ -868,12 +868,12 @@ function renderFood(f = fp()) {
       ${f.treatBudget ? `<div><span>Treats <b>${f.treats}</b> of ${f.treatBudget} g</span>${bar(f.treats, f.treatBudget)}</div>` : `<div><span>Treats <b>${f.treats}</b> g</span></div>`}</div>` : ""}
     ${owner ? `<div class="fctl"><span class="flab">Daily limit</span>
         <button class="step" data-f="limit" data-d="-1" aria-label="Less food">−</button><b class="fval">${f.limit || "–"}${f.limit ? " g" : ""}</b><button class="step" data-f="limit" data-d="1" aria-label="More food">+</button></div>
-      <div class="fctl"><span class="flab">Treats share</span>
-        <button class="step" data-f="pct" data-d="-1" aria-label="Smaller treat share">−</button><b class="fval">${f.pct}%</b><button class="step" data-f="pct" data-d="1" aria-label="Bigger treat share">+</button></div>` : ""}`;
+      <div class="fctl"><span class="flab">Treats a day</span>
+        <button class="step" data-f="pct" data-d="-1" aria-label="Fewer treat grams">−</button><b class="fval">${f.treatBudget} g</b><button class="step" data-f="pct" data-d="1" aria-label="More treat grams">+</button></div>` : ""}`;
   el.querySelectorAll(".step").forEach((b) => b.onclick = () => {
     const d = +b.dataset.d, cur = fp();
-    if (b.dataset.f === "limit") setFood({ dailyGrams: cleanLimit(cur.limit + d * LIMIT_STEP) });
-    else setFood({ treatPct: cleanPct(cur.pct + d * TREAT_STEP) });
+    if (b.dataset.f === "limit") { const limit = cleanLimit(cur.limit + d * LIMIT_STEP); setFood({ dailyGrams: limit, treatGrams: cleanTreat(cur.treatBudget, limit) }); }
+    else setFood({ treatGrams: cleanTreat(cur.treatBudget + d * TREAT_STEP, cur.limit) });
   });
 }
 const openFood = () => { $("#foodSheet").classList.remove("hidden"); renderFood(); };
@@ -1458,7 +1458,7 @@ function renderGuide() {
   const contact = (label, who, phone, addr) => (who || phone || addr) ? `<div class="contact"><div><b>${esc(label)}</b>${who ? `<br>${esc(who)}` : ""}${addr ? `<br><span class="muted">${esc(addr)}</span>` : ""}</div>${phone ? `<a class="call" href="${esc(phoneHref(phone))}">📞 ${esc(phone)}</a>` : ""}</div>` : "";
 
   const meals = `<p class="big">${n} meal${n === 1 ? "" : "s"} a day${per ? ` · ${per} g each` : ""}</p>
-    ${per ? `<p class="muted">${esc(shared.dailyGrams)} g in total for the day${cleanPct(shared.treatPct) ? `, of which ${cleanPct(shared.treatPct)}% (${fp().treatBudget} g) is for treats` : ""}.</p>` : `<p class="muted">Portion not set yet – follow the feeding guide on the bag.</p>`}
+    ${per ? `<p class="muted">${esc(shared.dailyGrams)} g in total for the day${fp().treatBudget ? `, of which ${fp().treatBudget} g is for treats` : ""}.</p>` : `<p class="muted">Portion not set yet – follow the feeding guide on the bag.</p>`}
     ${shared.foodBrand ? `<p>Food: <b>${esc(shared.foodBrand)}</b></p>` : ""}
     ${shared.mealTimes ? `<p>Meal times: <b>${esc(shared.mealTimes)}</b></p>` : ""}`;
 
