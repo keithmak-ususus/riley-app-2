@@ -10,8 +10,8 @@ export const PHOTO_TIME = "18:00";        // the photo-of-the-day nudge
 const TREATMENTS = { worming: "Worming", flea: "Flea & tick" };
 const DEFAULT_INTERVALS = { worming: 14, flea: 30 };
 
-export { KINDS, DEFAULT_PREFS, withDefaults } from "./prefs.js";
-import { withDefaults } from "./prefs.js";
+export { KINDS, DEFAULT_PREFS, withDefaults, isAway } from "./prefs.js";
+import { withDefaults, isAway } from "./prefs.js";
 
 // Reminders that are due at `now`. Each has a stable `key`, so the sender can send it only once.
 export function dueReminders({ now, tz = TZ, events = [], settings = {}, treatments = [], health = [], hasPhotoToday = false }) {
@@ -56,6 +56,7 @@ export function routeReminders({ reminders, devices, now, tz = TZ, sent = new Se
   for (const d of devices) {
     if (!d.token) continue;
     const prefs = withDefaults(d.prefs);
+    if (isAway(prefs, now)) continue;   // "I'm out": this phone is paused until its away time passes
     if (prefs.quiet.on && inQuietHours(now, tz, prefs.quiet.from, prefs.quiet.to)) continue;
     for (const r of reminders) {
       const id = `${r.key}|${d.id}`;

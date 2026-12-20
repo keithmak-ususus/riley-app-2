@@ -46,6 +46,15 @@ describe("scheduled reminder sender", () => {
     const fcm = fakeFcm(); await go(fcm, { now: night });
     assert.deepEqual(fcm.sent.map((m) => m.token), ["tok-awake"]);
   });
+  test("a phone that is away gets nothing until its time passes; the other phone still does", async () => {
+    await seed({ devices: { out: { prefs: { away: { until: NOW + 2 * 60 * MIN } } }, home: {} } });
+    const fcm = fakeFcm(); await go(fcm);
+    assert.deepEqual(fcm.sent.map((m) => m.token), ["tok-home"]);
+    const later = fakeFcm(); await go(later, { now: NOW + 3 * 60 * MIN, });          // away has ended: it is told about the next trip
+    await put("events/e9", { type: "wee", at: NOW + 3 * 60 * MIN - 57 * MIN });
+    const after = fakeFcm(); await go(after, { now: NOW + 3 * 60 * MIN });
+    assert.ok(after.sent.some((m) => m.token === "tok-out"), "reminders resume after the away time");
+  });
   test("each device's choices are honoured", async () => {
     await seed({ devices: { off: { prefs: { trip: false } }, on: {} } });
     const fcm = fakeFcm(); await go(fcm);
