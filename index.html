@@ -855,6 +855,19 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
+<div class="modal hidden" id="shareSheet" role="dialog" aria-label="Share with Claude">
+  <div class="box">
+    <h3>Share with Claude</h3>
+    <p class="muted" style="margin:6px 0 10px;font-size:15px">The last 14 days, plus food, health and training. Insurance, vet details, microchip, phone numbers and your names are left out. Have a look before you send it.</p>
+    <textarea id="shareText" readonly rows="11" aria-label="What will be shared" style="width:100%;font-size:14px;line-height:1.4"></textarea>
+    <div class="timeRow" style="margin-top:12px">
+      <button class="btn ghost" id="shareCopy">Copy</button>
+      <button class="btn" id="shareGo">Share</button>
+    </div>
+    <button class="btn ghost sheetCancel" id="shareDone">Done</button>
+  </div>
+</div>
+
 <div class="modal hidden" id="foodSheet" role="dialog" aria-label="Food today">
   <div class="box">
     <h3>Food today</h3>
@@ -989,6 +1002,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=0356c70d"></script>
+<script type="module" src="app.js?v=c67909ac"></script>
 </body>
 </html>

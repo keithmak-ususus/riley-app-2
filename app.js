@@ -1,14 +1,15 @@
-import { openStore, DEMO } from "./store.js?v=0356c70d";
-import { defaults, vapidKey } from "./config.js?v=0356c70d";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=0356c70d";
-import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=0356c70d";
-import { pooDiary } from "./poo.js?v=0356c70d";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=0356c70d";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=0356c70d";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=0356c70d";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=0356c70d";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=0356c70d";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=0356c70d";
+import { openStore, DEMO } from "./store.js?v=c67909ac";
+import { defaults, vapidKey } from "./config.js?v=c67909ac";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=c67909ac";
+import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=c67909ac";
+import { pooDiary } from "./poo.js?v=c67909ac";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=c67909ac";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=c67909ac";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=c67909ac";
+import { claudeSummary, shareFrom } from "./share.js?v=c67909ac";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=c67909ac";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=c67909ac";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=c67909ac";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -1608,7 +1609,8 @@ function renderProfile() {
   root.innerHTML = `<div class="card"><h3>${esc(shared.dogName || "Riley")}</h3>
       ${line("Latest weight", w ? `${w.kg} kg` : "", `<button class="btn ghost" id="profWeigh">Log</button>`)}
       ${line("Weighed", w ? fmtDate(dayKey(w.at)) : "")}
-      ${line("Born", shared.birthDate ? `${new Date(shared.birthDate + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} · ${ageText(false)}` : "")}</div>`
+      ${line("Born", shared.birthDate ? `${new Date(shared.birthDate + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} · ${ageText(false)}` : "")}</div>
+      <button class="btn ghost" id="profShare" style="width:100%;min-height:48px;margin-bottom:12px">Share with Claude</button>`
     + PROFILE.map(([title, fields]) => `<div class="card"><h3>${title}</h3>${fields.map(([k, label, kind, own]) => {
       const v = String((own ? priv : shared)[k] || "");
       return line(label, v, v && kind === "tel" ? `<a class="btn ghost" href="${esc(phoneHref(v))}">Call</a>` : v && kind === "copy" ? `<button class="btn ghost" data-copy="${esc(v)}">Copy</button>` : "");
@@ -1617,8 +1619,38 @@ function renderProfile() {
   root.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); toast("Copied"); } catch { toast(b.dataset.copy); }
   }));
+  $("#profShare").onclick = openShare;
   $("#profWeigh").onclick = () => { const d = $("#wKg").closest("details"); if (isConsole()) return toast("Log weight on a phone, under Health"); showTab("health"); d.open = true; $("#wKg").focus(); };
 }
+// Share with Claude (share.js): show the summary first, then hand it to the phone's share menu, or copy it.
+// The sheet listens for the days older than the live window only while it is open.
+let shareStop = null;
+function openShare() {
+  if (role === "sitter") return;
+  const box = $("#shareText"), go = $("#shareGo"), copy = $("#shareCopy"), first = shareFrom(Date.now()) - DAY;   // a day earlier, for a sleep that crossed midnight
+  let old = null;
+  const ready = (on) => { go.disabled = copy.disabled = !on; };
+  const build = () => {
+    const hide = members().flatMap((m, i) => [[m, `Owner ${i + 1}`], [m.split(" ")[0], `Owner ${i + 1}`]]);
+    for (const i of invites) hide.push([i.name, "the sitter"]);
+    for (const [title, fields] of PROFILE) for (const [k, , , own] of fields) hide.push([String((own ? priv : shared)[k] || ""), `[${title.toLowerCase()} removed]`]);
+    for (const ph of shared.ownerPhones || []) hide.push([String(ph || ""), "[number removed]"]);
+    const treat = (kind) => { const l = lastTreatment(kind); return { label: TREAT[kind], last: l?.at, product: l?.product, due: nextTreatmentDue(kind), every: shared.intervals?.[kind] || defaults.intervals[kind] }; };
+    box.value = claudeSummary({ now: Date.now(), name: shared.dogName || "Riley", dob: dob(), arrival: arrival(), size: shared.adultSize, weights,
+      mealsPerDay: +shared.mealsPerDay || 4, dailyGrams: +shared.dailyGrams || 0, treatGrams: treatGramsOf(shared), foodBrand: shared.foodBrand,
+      wakeTime: shared.wakeTime || "06:30", bedtime: shared.bedtime || "22:00", weeIntervalMin: +shared.weeIntervalMin || 60, cues: curCues(),
+      treatments: ["worming", "flea"].map(treat), health, training: training.map((x) => (x.skill === "social" ? { ...x, label: socialName(x.item) } : x)),
+      events: [...(old || []), ...events], labels: LABEL, detail: pooDetail, missing: !old, hide });
+    ready(true);
+  };
+  box.value = "Loading…"; ready(false);
+  $("#shareSheet").classList.remove("hidden");
+  go.classList.toggle("hidden", !navigator.share);
+  shareStop?.(); shareStop = store.subscribe("events", (rows) => { old = rows; build(); }, first, liveSince);
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(box.value); toast("Copied. Paste it into Claude"); } catch { box.focus(); box.select(); toast("Select the text and copy it"); } };
+  go.onclick = async () => { try { await navigator.share({ title: `${shared.dogName || "Riley"}'s puppy log`, text: box.value }); } catch (e) { if (e.name !== "AbortError") copy.onclick(); } };
+}
+$("#shareDone").onclick = () => { shareStop?.(); shareStop = null; $("#shareSheet").classList.add("hidden"); };
 function editProfile() {
   profEditing = true; $("#profEdit").textContent = "Save"; $("#profDone").textContent = "Cancel";
   $("#profBody").innerHTML = PROFILE.map(([title, fields]) => `<div class="card"><h3>${title}</h3>${fields.map(([k, label, kind, own]) =>

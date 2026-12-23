@@ -211,7 +211,7 @@ The **console** (iPad landscape, 1180×820) is one screen with **no page scroll*
 - **Health:** Coming up, the **Poo diary** (a 7-day pattern line, gentle "ask your vet" flags, then every poo by day with its shape, colour and note; tap to edit; three days shown, the rest behind one button) and the treatments list stay visible. **Weight**, **Add a reminder** and **Done** are folded rows (tap to open). There is no Food card: grams are on the Meals tile and in the meal sheet.
 - **Train:** the training log, then Socialisation with every group closed (the "n of m" counts are the summary).
 - **Double log question:** when the same thing was logged within 10 minutes, a small dialog says who logged it and when. "Don't log" is the filled button, "Log it again" the outlined one. Otherwise logging stays one tap.
-- **Profile:** opened by tapping the photo or name in the header (a › after the age hints at it). One card each for the dog, vet, emergency vet, vet plan, insurance and microchip; each line is a small label over the value, with Call or Copy beside it. Edit turns the page into a form. Not shown to sitters.
+- **Profile:** opened by tapping the photo or name in the header (a › after the age hints at it). One card each for the dog, vet, emergency vet, vet plan, insurance and microchip; each line is a small label over the value, with Call or Copy beside it. Edit turns the page into a form. Not shown to sitters. **Share with Claude** sits under the first card and opens a sheet with the exact text, then Copy and Share.
 - **Settings:** folded sections (This device, Household, Reminders, Sitters, Puppy, Food, Toilet, Flea & tick, Sitter guide details), then Save. A fold is a bordered card with a 48px header and a +/– mark.
 - **Console:** unchanged layout.
 
