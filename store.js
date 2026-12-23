@@ -1,6 +1,6 @@
 // Tiny data layer: Firebase Firestore when configured, otherwise a local demo store.
 // Collections live under households/<code>/<collection>.
-import { firebaseConfig } from "./config.js?v=3145d202";
+import { firebaseConfig } from "./config.js?v=096bb722";
 
 export const DEMO = !firebaseConfig.apiKey || firebaseConfig.apiKey === "PASTE_ME";
 
@@ -62,8 +62,10 @@ async function firebaseStore(household) {
     signOut: () => A.signOut(auth),
     signInSitter: () => A.signInAnonymously(auth),   // a sitter has no account: the invite link and PIN are what let them in
     ts: (ms) => fs.Timestamp.fromMillis(ms),
-    subscribe(name, cb, sinceMs) {
-      const q = sinceMs
+    subscribe(name, cb, sinceMs, untilMs) {   // untilMs (with sinceMs): a closed range, for older days in the Diary
+      const q = sinceMs && untilMs
+        ? fs.query(col(name), fs.where("at", ">=", sinceMs), fs.where("at", "<", untilMs), fs.orderBy("at"))
+        : sinceMs
         ? fs.query(col(name), fs.where("at", ">=", sinceMs), fs.orderBy("at"))
         : fs.query(col(name));
       return fs.onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...plain(d.data()) }))),
@@ -107,8 +109,8 @@ function demoStore(household) {
     user: () => { const uid = localStorage.getItem(uidKey); return uid ? { uid, isAnonymous: true } : null; },
     signInSitter: async () => { if (!localStorage.getItem(uidKey)) localStorage.setItem(uidKey, "sitter-" + Math.random().toString(36).slice(2, 10)); },
     ts: (ms) => ms,
-    subscribe(n, cb, sinceMs) {
-      const s = { n, fire: () => cb(read(n).filter((r) => !sinceMs || r.at >= sinceMs).sort((a, b) => (a.at || 0) - (b.at || 0))) };
+    subscribe(n, cb, sinceMs, untilMs) {
+      const s = { n, fire: () => cb(read(n).filter((r) => (!sinceMs || r.at >= sinceMs) && (!untilMs || r.at < untilMs)).sort((a, b) => (a.at || 0) - (b.at || 0))) };
       subs.push(s); setTimeout(s.fire);
       return () => subs.splice(subs.indexOf(s), 1);
     },

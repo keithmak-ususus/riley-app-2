@@ -26,3 +26,16 @@ export function duration(ms) {
   const m = Math.floor(Math.max(0, ms) / 6e4), h = Math.floor(m / 60);
   return h ? `${h}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`;
 }
+
+// The Diary: one block per meal, holding everything up to the next meal. What came before the first meal gets its own block.
+// `events` should reach back to the day before, so a sleep that crossed midnight is counted. Returns [{ id, title, meal, items, counts }].
+const MEAL_NAMES = { 1: ["Meal"], 2: ["Breakfast", "Supper"], 3: ["Breakfast", "Lunch", "Supper"], 4: ["Breakfast", "Lunch", "Tea", "Supper"] };
+export function mealName(i, mealsPerDay) { return (MEAL_NAMES[mealsPerDay] || [])[i] || `Meal ${i + 1}`; }
+export function diaryBlocks({ events, from, to, mealsPerDay = 4 }) {
+  const day = events.filter((e) => e.at >= from && e.at < to).sort(byTime), meals = day.filter((e) => e.type === "meal");
+  const block = (id, title, meal, a, b) => ({ id, title, meal, items: day.filter((e) => e.at >= a && e.at < b), counts: countsIn(events, a, b) });
+  const first = meals.length ? meals[0].at : to, out = [], early = block("early", meals.length ? "Before the first meal" : "No meals logged", null, from, first);
+  if (early.items.length || early.counts.sleepMs) out.push(early);
+  meals.forEach((m, i) => out.push(block(m.id || `meal${i}`, mealName(i, mealsPerDay), m, m.at, meals[i + 1]?.at ?? to)));
+  return out;
+}

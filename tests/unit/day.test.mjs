@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sleepIn, countsIn, duration } from "../../day.js";
+import { sleepIn, countsIn, duration, diaryBlocks } from "../../day.js";
 
 const H = 36e5, d0 = new Date(2026, 11, 23).getTime(), ev = (type, h, extra = {}) => ({ type, at: d0 + h * H, ...extra });
 
@@ -23,3 +23,22 @@ test("counts include indoor wees and poos, and ignore other days", () => {
   assert.deepEqual([c.wee, c.weeIn, c.poo, c.pooIn, c.meals, c.mealGrams, c.treatGrams], [2, 1, 1, 0, 1, 60, 5]);
 });
 test("durations read simply", () => assert.deepEqual([0, 45 * 6e4, 2 * H, 11 * H + 20 * 6e4].map(duration), ["0m", "45m", "2h", "11h 20m"]));
+
+const day = (events, o = {}) => diaryBlocks({ events, from: d0, to: d0 + 24 * H, ...o });
+test("diary: a block per meal, holding what happened until the next one", () => {
+  const b = day([ev("sleep", -2), ev("wake", 6), ev("wee", 6.5), ev("meal", 7, { id: "m1", grams: 60 }), ev("poo", 7.3), ev("sleep", 8), ev("wake", 10), ev("meal", 11, { id: "m2" }), ev("play", 12)]);
+  assert.deepEqual(b.map((x) => x.title), ["Before the first meal", "Breakfast", "Lunch"]);
+  assert.deepEqual([b[0].counts.wee, b[0].counts.sleepMs, b[1].counts.poo, b[1].counts.sleepMs, b[2].counts.play], [1, 6 * H, 1, 2 * H, 1]);
+  assert.equal(b[1].meal.id, "m1");
+});
+test("diary: every entry of the day is in exactly one block, and sleep adds up across them", () => {
+  const evs = [ev("sleep", -1), ev("wake", 6), ev("meal", 7), ev("sleep", 10), ev("meal", 11), ev("wake", 12), ev("acc_poo", 13), ev("wee", 23.9)], b = day(evs);
+  assert.equal(b.flatMap((x) => x.items).length, 7);
+  assert.equal(b.reduce((s, x) => s + x.counts.sleepMs, 0), sleepIn(evs, d0, d0 + 24 * H));
+});
+test("diary: no meals, extra meals, other meal counts and an empty day", () => {
+  assert.deepEqual(day([ev("wee", 9)]).map((x) => x.title), ["No meals logged"]);
+  assert.deepEqual(day([7, 9, 11, 13, 15].map((h) => ev("meal", h))).map((x) => x.title), ["Breakfast", "Lunch", "Tea", "Supper", "Meal 5"]);
+  assert.deepEqual(day([ev("meal", 7), ev("meal", 18)], { mealsPerDay: 2 }).map((x) => x.title), ["Breakfast", "Supper"]);
+  assert.deepEqual(day([]), []);
+});

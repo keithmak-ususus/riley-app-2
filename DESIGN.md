@@ -196,7 +196,7 @@ Neutral zinc surfaces with a near-black primary, as in shadcn/ui. Green, amber a
 
 ## Layout
 
-Single column on phones (under 700px) with a fixed five-tab bar (Log, Today, Train, Health, Photos), a 16px side gutter, and 10px gaps between tiles and buttons. Tiles sit two across; the log buttons sit three across. Settings opens from the ⚙️ button, not a tab.
+Single column on phones (under 700px) with a fixed five-tab bar (Log, Diary, Train, Health, Photos), a 16px side gutter, and 10px gaps between tiles and buttons. Tiles sit two across; the log buttons sit three across. Settings opens from the ⚙️ button, not a tab.
 
 The **console** (iPad landscape, 1180×820) is one screen with **no page scroll**: a two-column grid (1.25fr / 1fr, 28px gap) holding Log, Today, Coming up and the top coach tip. Figures grow (tile figure 42px) and the indoor log buttons become one row of six. Long lists scroll inside their own box (timeline about 27vh, upcoming about 20vh) so the page itself never does. From 22:00 to 06:00 it switches to the night palette.
 
@@ -207,7 +207,7 @@ The **console** (iPad landscape, 1180×820) is one screen with **no page scroll*
 **One home per fact (declutter, #48 and the second pass).** Each screen has one job:
 - **Header:** the name and age only (no countdown to arrival). The demo banner lives at the top of Settings.
 - **Log:** four compact tiles, two by two: **Wee**, **Poo**, **Sleep** (since midnight) and **Meals today** (with grams). There is no next-trip time: the owners never used it, because his wake-up time varies. All log buttons stay visible without scrolling at 390×844. The banner above them appears only when something needs doing. Time since the last poo is the Poo diary's job (#46), and the Nap button says whether he is asleep.
-- **Today:** the timeline and nothing else. No counts or per-person chips (the timeline already shows each entry and who logged it).
+- **Diary (phone):** the day grouped around its meals. One card per meal (name, time, grams) with one muted line of counts for everything up to the next meal; tap it for the individual entries. Arrows step through previous days; the tab always opens on today. The console keeps the plain list of today's entries.
 - **Health:** Coming up, the **Poo diary** (a 7-day pattern line, gentle "ask your vet" flags, then every poo by day with its shape, colour and note; tap to edit; three days shown, the rest behind one button) and the treatments list stay visible. **Weight**, **Add a reminder** and **Done** are folded rows (tap to open). There is no Food card: grams are on the Meals tile and in the meal sheet.
 - **Train:** the training log, then Socialisation with every group closed (the "n of m" counts are the summary).
 - **Settings:** folded sections (This device, Household, Reminders, Sitters, Puppy, Food, Toilet, Treatments, Sitter guide details), then Save. A fold is a bordered card with a 48px header and a +/– mark.
@@ -265,7 +265,7 @@ One set of hand-drawn inline SVG line icons (`<symbol id="i-…">` sprite at the
 
 ### Sitters
 - **Invite sheet (owner):** link in a read-only field, the PIN at 40px bold with wide tracking, Share link / Copy PIN, Done. **Sitter list:** hairline rows with name, dates and status, "Link & PIN" and Revoke (44px).
-- **PIN screen (sitter):** the same quiet single-column page as sign-in; the PIN box is 28px, centred, wide-tracked. **Sitter app:** the normal Log and Today, a thin bordered bar ("Hi Jess · your access runs until 13 Nov"), and a three-tab bar (Log, Today, Guide). No Settings, Health, Train or Photos. The iPad picker shows a sitter as a third button in `--p3` (a neutral brown), never a person colour.
+- **PIN screen (sitter):** the same quiet single-column page as sign-in; the PIN box is 28px, centred, wide-tracked. **Sitter app:** the normal Log and Diary, a thin bordered bar ("Hi Jess · your access runs until 13 Nov"), and a three-tab bar (Log, Today, Guide). No Settings, Health, Train or Photos. The iPad picker shows a sitter as a third button in `--p3` (a neutral brown), never a person colour.
 
 ### Toast
 - **After a poo:** a larger toast asks "How was it? (optional)" with Firm / Soft / Loose / Watery chips (one tap saves the shape) and "More…" for colour and a note. It dismisses itself after 10s.
