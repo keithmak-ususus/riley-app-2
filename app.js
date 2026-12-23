@@ -1,14 +1,14 @@
-import { openStore, DEMO } from "./store.js?v=0a3019b2";
-import { defaults, vapidKey } from "./config.js?v=0a3019b2";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=0a3019b2";
-import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=0a3019b2";
-import { pooDiary } from "./poo.js?v=0a3019b2";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=0a3019b2";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=0a3019b2";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=0a3019b2";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=0a3019b2";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=0a3019b2";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=0a3019b2";
+import { openStore, DEMO } from "./store.js?v=0356c70d";
+import { defaults, vapidKey } from "./config.js?v=0356c70d";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=0356c70d";
+import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=0356c70d";
+import { pooDiary } from "./poo.js?v=0356c70d";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=0356c70d";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=0356c70d";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=0356c70d";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=0356c70d";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=0356c70d";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=0356c70d";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -503,7 +503,7 @@ function okToLog(type, at, by) {
     $("#dupYes").textContent = flip ? `Log “${LABEL[type]}”` : "Log it again";
     const timer = isConsole() ? setTimeout(() => done(false), 15000) : 0;   // the wall iPad never stays stuck on a question
     function done(v) { clearTimeout(timer); modal.classList.add("hidden"); if (!v) toast("Not logged"); resolve(v); }
-    $("#dupNo").onclick = () => done(false); $("#dupYes").onclick = () => done(true);
+    $("#dupCancel").onclick = () => done(false); $("#dupYes").onclick = () => done(true);
     modal.classList.remove("hidden");
   });
 }
