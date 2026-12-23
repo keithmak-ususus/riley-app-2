@@ -161,7 +161,8 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; white-space
 .daynav .dlabel { flex: 1; min-height: 44px; background: none; font-size: 18px; font-weight: 600; }
 .daynav .dlabel small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
 .meal { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); margin-bottom: 10px; overflow: hidden; }
-.meal summary { list-style: none; cursor: pointer; padding: 12px 14px; min-height: 64px; }
+.meal > :first-child { padding: 12px 14px; min-height: 64px; }
+.meal summary { list-style: none; cursor: pointer; }
 .meal summary::-webkit-details-marker { display: none; }
 .meal .mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 18px; font-weight: 600; }
 .meal .mhead span { font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -977,6 +978,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=9371b66f"></script>
+<script type="module" src="app.js?v=53ff5ca2"></script>
 </body>
 </html>
