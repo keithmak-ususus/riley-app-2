@@ -1,6 +1,6 @@
 // Tiny data layer: Firebase Firestore when configured, otherwise a local demo store.
 // Collections live under households/<code>/<collection>.
-import { firebaseConfig } from "./config.js?v=10834e5f";
+import { firebaseConfig } from "./config.js?v=8d3560aa";
 
 export const DEMO = !firebaseConfig.apiKey || firebaseConfig.apiKey === "PASTE_ME";
 
