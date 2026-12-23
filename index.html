@@ -94,10 +94,10 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; white-space
 .photo-nudge span:last-child { margin-left: auto; color: var(--accent-text); }
 
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px 12px; min-width: 0; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; min-width: 0; }
 .tile.tap { cursor: pointer; } .tile.tap:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .tile .label { font-size: 14px; color: var(--muted); font-weight: 500; }
-.tile .big { font-size: 32px; font-weight: 600; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile .big { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tile .sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
 .tile.warn .big { color: var(--warn); }
 .tile.alert .big { color: var(--alert); }
@@ -245,7 +245,7 @@ svg.chart { width: 100%; height: 120px; display: block; }
 body.console #consoleRoutine { display: block; margin-top: 10px; }
 body.sitter #consoleRoutine { display: none; }
 .seg { display: flex; gap: 4px; background: var(--nav-pill); border-radius: var(--radius); padding: 4px; margin: 0 0 12px; }
-.seg button { flex: 1; min-height: 44px; border-radius: var(--r-ctl); font-weight: 500; color: var(--ink); }
+.seg button { flex: 1; background: none; min-height: 44px; border-radius: var(--r-ctl); font-weight: 500; color: var(--ink); }
 .seg button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
 body.console #logSeg, body.console #dayView, body.sitter #logSeg, body.sitter #dayView, #log:not(.day) #dayView { display: none; }
 body:not(.console):not(.sitter) #log.day > :not(#logSeg):not(#dayView) { display: none; }
@@ -376,7 +376,7 @@ body.console main { display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px;
 body.console #today, body.console #health, body.console #log { display: block !important; }
 body.console .nudge { font-size: 20px; padding: 12px 18px; }
 body.console .tile { padding: 10px 18px; }
-body.console .tile .big { font-size: 42px; }
+body.console .tile .big { font-size: 38px; }
 body.console .tile .label, body.console .tile .sub { font-size: 15px; }
 body.console .actions { margin-top: 6px; }
 body.console .actions.other { grid-template-columns: repeat(6, 1fr); }
@@ -518,7 +518,9 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <div class="nudge calm" id="nudge"></div>
       <button class="photo-nudge phone-only hidden" id="photoNudge"><span>Today's photo not taken yet</span><span>Take it</span></button>
       <div class="tiles">
-        <div class="tile" id="tOut"><div class="label">Next trip out</div><div class="big">–</div><div class="sub"></div></div>
+        <div class="tile" id="tWee"><div class="label">Wee today</div><div class="big">0</div><div class="sub"></div></div>
+        <div class="tile" id="tPoo"><div class="label">Poo today</div><div class="big">0</div><div class="sub"></div></div>
+        <div class="tile" id="tSleep"><div class="label">Sleep today</div><div class="big">0m</div><div class="sub"></div></div>
         <div class="tile tap" id="tMeal" role="button" tabindex="0" aria-label="Food today – tap for grams left and settings"><div class="label">Meals today</div><div class="big">–</div><div class="meals"></div><div class="sub"></div></div>
       </div>
       <div id="actions">
@@ -946,6 +948,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=4d5174c2"></script>
+<script type="module" src="app.js?v=3145d202"></script>
 </body>
 </html>

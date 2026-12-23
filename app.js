@@ -1,13 +1,14 @@
-import { openStore, DEMO } from "./store.js?v=4d5174c2";
-import { defaults, vapidKey } from "./config.js?v=4d5174c2";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=4d5174c2";
-import { pooDiary } from "./poo.js?v=4d5174c2";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=4d5174c2";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=4d5174c2";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=4d5174c2";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=4d5174c2";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=4d5174c2";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=4d5174c2";
+import { openStore, DEMO } from "./store.js?v=3145d202";
+import { defaults, vapidKey } from "./config.js?v=3145d202";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=3145d202";
+import { countsIn, duration } from "./day.js?v=3145d202";
+import { pooDiary } from "./poo.js?v=3145d202";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=3145d202";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=3145d202";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=3145d202";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=3145d202";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=3145d202";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=3145d202";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -639,41 +640,12 @@ const isAsleep = () => last("sleep", "wake")?.type === "sleep";
 const midnight = (ms = Date.now()) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const today = () => events.filter((e) => e.at >= midnight());
 const dayKey = (ms) => new Date(ms).toLocaleDateString("en-CA");
-function ago(ms) {
-  const m = Math.max(0, Math.floor(ms / MIN));
-  if (m < 60) return `${m}m`;
-  const h = Math.floor(m / 60);
-  return h < 24 ? `${h}h ${String(m % 60).padStart(2, "0")}m` : `${Math.floor(h / 24)}d ${h % 24}h`;
-}
 const hm = (t) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const fmtDay = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const dob = () => new Date((shared.birthDate || defaults.birthDate) + "T00:00").getTime();
 const arrival = () => (shared.arrivalDate ? new Date(shared.arrivalDate + "T00:00").getTime() : 0);
 const weekAt = (ms) => Math.floor((ms - dob()) / WEEK);
 
-function sleepToday() {
-  let total = 0, start = null;
-  const t0 = midnight();
-  const prior = [...events].reverse().find((e) => e.at < t0 && (e.type === "sleep" || e.type === "wake"));
-  if (prior?.type === "sleep") start = t0;
-  for (const e of today()) {
-    if (e.type === "sleep" && start === null) start = e.at;
-    if (e.type === "wake" && start !== null) { total += e.at - start; start = null; }
-  }
-  if (start !== null) total += Date.now() - start;
-  return total;
-}
-
-// ---------- toilet-trip planner (rules from Riley's puppy plan – see GUIDELINES.md) ----------
-const OUT_WORD = { wee: "wee", poo: "poo", out: "nothing", walk: "walk" };
-
-function bedtimeToday() {
-  const [hh, mm] = String(shared.bedtime || "22:00").split(":").map(Number);
-  const d = new Date(); d.setHours(hh || 22, mm || 0, 0, 0); return d.getTime();
-}
-// The rules live in planner.js (shared with the scheduled reminder sender); this just feeds it the current state.
-const nextTrip = (lo, now) => planTrip(lo, { events, name: shared.dogName || "Riley", intervalMin: shared.weeIntervalMin,
-  bedMs: bedtimeToday(), now, fmt: { hm, ago } });
 
 // ---------- coach ----------
 function suggestions() {
@@ -906,7 +878,7 @@ const openFood = () => { $("#foodSheet").classList.remove("hidden"); renderFood(
 $("#tMeal").onclick = openFood;
 $("#tMeal").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFood(); } };
 $("#foodDone").onclick = () => $("#foodSheet").classList.add("hidden");
-// A tick logs the real entry, so the timeline, counts, trip timer and reminders stay in step.
+// A tick logs the real entry, so the timeline, counts and reminders stay in step.
 async function dayTick(b) {
   if (b.done) return dayUntick(b);
   if (b.kind === "out") { const t = await askOutcome(); return t && log(t); }
@@ -945,21 +917,14 @@ function render() {
   document.documentElement.classList.toggle("night", isConsole() && (h >= 22 || h < 6));
 
   const asleep = isAsleep();
-  const lm = last("meal");
-  const lo = last(...OUT_TYPES);
-  const trip = asleep ? null : nextTrip(lo, now);
 
-  // Next trip out
-  const to = $("#tOut"); to.className = "tile";
-  const toBig = to.querySelector(".big"), toSub = to.querySelector(".sub");
-  if (asleep) { toBig.textContent = "Paused"; toSub.textContent = "Asleep – out straight after waking"; }
-  else if (!trip) { toBig.textContent = "–"; toSub.textContent = "Log a trip out to start"; }
-  else {
-    const left = trip.due - now;
-    if (left > 0) { toBig.textContent = `in ${ago(left + 59999)}`; if (left <= 5 * MIN) to.classList.add("warn"); }
-    else { toBig.textContent = -left < 120000 ? "Now" : `${ago(-left)} late`; to.classList.add("alert"); }
-    toSub.textContent = lo ? `Last out ${hm(lo.at)} · ${OUT_WORD[lo.type]}${lo.by ? " · " + lo.by : ""}` : trip.short;
-  }
+  // Today so far: wee, poo and sleep
+  const c = countsIn(events, midnight(), now + 1), lastAt = (...t) => { const e = last(...t); return e && e.at >= midnight() ? `Last ${hm(e.at)}` : "None yet"; };
+  const tile = (id, big, sub) => { $(id + " .big").textContent = big; $(id + " .sub").textContent = sub; };
+  tile("#tWee", c.wee, lastAt("wee", "acc_wee") + (c.weeIn ? ` · ${c.weeIn} indoors` : ""));
+  tile("#tPoo", c.poo, lastAt("poo", "acc_poo") + (c.pooIn ? ` · ${c.pooIn} indoors` : ""));
+  const nap = last("sleep", "wake");
+  tile("#tSleep", duration(c.sleepMs), nap ? `${asleep ? "Asleep" : "Awake"} since ${hm(nap.at)}` : "Not logged yet");
 
   // Meals + grams
   const n = Math.max(1, +shared.mealsPerDay || 4), meals = today().filter((e) => e.type === "meal");
@@ -972,7 +937,7 @@ function render() {
 
   const nb = $("#napBtn"); nb.querySelector("use").setAttribute("href", asleep ? "#i-sun" : "#i-moon"); nb.lastElementChild.textContent = asleep ? "Woke up" : "Nap"; nb.classList.toggle("woke", asleep);
 
-  $("#nudge").classList.add("hidden");   // the Next trip out tile says what is due; the old banner and routine steps are gone (they live in the sitter guide)
+  $("#nudge").classList.add("hidden");   // the tiles say how today is going; the old banner and routine steps are gone (they live in the sitter guide)
 
   // Photo of the day
   const todayPhoto = photos.find((p) => p.day === dayKey(now));
