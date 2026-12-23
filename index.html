@@ -64,7 +64,10 @@ a { color: inherit; }
 
 header { display: flex; align-items: center; gap: 14px; margin: 0 -16px; padding: calc(env(safe-area-inset-top) + 12px) 20px 12px;
   background: var(--hdr); border-bottom: 1px solid var(--line); }
+.ident { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; }
+#profileBtn { position: absolute; inset: 0; background: none; border-radius: var(--r-ctl); }   /* the whole photo-and-name area opens Profile */
 header .title { flex: 1; min-width: 0; }
+body:not(.sitter) header .age:not(:empty)::after { content: " ›"; }
 header h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
 header .age { color: var(--muted); font-size: 14px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--line); border: 2px solid var(--card); flex: none; }
@@ -143,6 +146,13 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; white-space
 .chip b { font-variant-numeric: tabular-nums; }
 .list { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .list:empty { display: none; }
+.phead { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 12px; }
+.pline { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); min-height: 60px; }
+.pline:first-of-type { border-top: 0; }
+.pline .pv { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.pline .pv small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.pline .none { color: var(--muted); font-weight: 400; }
+.pline .btn { flex: none; min-width: 72px; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .daynav { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
 .daynav .iconbtn { font-size: 24px; line-height: 1; }
 .daynav .iconbtn:disabled { opacity: .3; cursor: default; }
@@ -406,7 +416,7 @@ body.console .row .x { display: none; }
 body.console #consoleTip .tip { padding: 10px 14px; }
 body.console #consoleTip .tip p { margin: 2px 0 0; }
 /* Settings and the sitter guide open as an overlay on the console (no view switch) */
-body.console #settings:not(.hidden), body.console #guide:not(.hidden) { position: fixed; inset: 0; z-index: 12; background: var(--bg); overflow-y: auto;
+body.console #settings:not(.hidden), body.console #guide:not(.hidden), body.console #profile:not(.hidden) { position: fixed; inset: 0; z-index: 12; background: var(--bg); overflow-y: auto;
   padding: 20px max(28px, calc((100vw - 640px) / 2)) 48px; }
 .console-close { display: none; margin-bottom: 8px; }
 body.console #settings .console-close { display: block; }
@@ -503,9 +513,12 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 
 <div id="app" class="hidden">
   <header>
-    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" class="avatar hidden" id="hdrPhoto" alt="">
-    <span class="avatar mark" aria-hidden="true"><img src="logo.png" alt=""></span>
-    <div class="title"><h1 id="dogName">Riley</h1><div class="age" id="age"></div></div>
+    <div class="ident">
+      <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" class="avatar hidden" id="hdrPhoto" alt="">
+      <span class="avatar mark" aria-hidden="true"><img src="logo.png" alt=""></span>
+      <div class="title"><h1 id="dogName">Riley</h1><div class="age" id="age"></div></div>
+      <button class="owner-only" id="profileBtn" aria-label="Open profile"></button>
+    </div>
     <div class="clock" id="clock"></div>
     <button class="viewback" id="displayToggle" aria-label="Switch to display view"><svg class="ic"><use href="#i-photo"/></svg><span>Display</span></button>
     <button class="viewback" id="phoneView" aria-label="Switch to phone view"><svg class="ic"><use href="#i-phone"/></svg>Phone view</button>
@@ -610,6 +623,12 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         </div>
       </section>
     </div>
+
+    <!-- ================= PROFILE (from the photo or name in the header) ================= -->
+    <section id="profile" class="hidden">
+      <div class="phead"><button class="btn ghost" id="profDone">‹ Done</button><button class="btn ghost" id="profEdit">Edit</button></div>
+      <div id="profBody"></div>
+    </section>
 
     <!-- ================= TRAIN ================= -->
     <section id="train" class="hidden">
@@ -754,14 +773,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <p class="muted" style="margin:0 4px 10px;font-size:14px">Shown on the sitter guide. Blank is left out.</p>
       <div class="field"><label for="sFood">Food brand</label><input id="sFood" placeholder="e.g. the bag's name"></div>
       <div class="field"><label for="sMealTimes">Meal times</label><input id="sMealTimes" placeholder="e.g. 07:30, 11:30, 15:30, 19:00"></div>
-      <div class="field"><label for="sVet">Vet – name</label><input id="sVet"></div>
-      <div class="two form" style="margin:0 0 12px">
-        <div class="field" style="margin:0"><label for="sVetPh">Vet – phone</label><input id="sVetPh" type="tel" inputmode="tel"></div>
-        <div class="field" style="margin:0"><label for="sEmPh">Emergency vet – phone</label><input id="sEmPh" type="tel" inputmode="tel"></div>
-      </div>
-      <div class="field"><label for="sVetAddr">Vet – address</label><input id="sVetAddr" autocomplete="street-address"></div>
-      <div class="field"><label for="sChip">Microchip number</label><input id="sChip" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="15 digits, from the vet or breeder"></div>
-      <div class="field"><label for="sEmName">Emergency vet – name and address</label><input id="sEmName"></div>
+      <p class="muted" style="margin:0 4px 12px;font-size:14px">The vet, emergency vet and microchip number are on the Profile page: tap the photo or name at the top.</p>
       <div class="two form" style="margin:0 0 12px">
         <div class="field" style="margin:0"><label for="sPh1" id="sPh1L">Person 1 – phone</label><input id="sPh1" type="tel" inputmode="tel"></div>
         <div class="field" style="margin:0"><label for="sPh2" id="sPh2L">Person 2 – phone</label><input id="sPh2" type="tel" inputmode="tel"></div>
@@ -965,6 +977,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=096bb722"></script>
+<script type="module" src="app.js?v=efc060a6"></script>
 </body>
 </html>
