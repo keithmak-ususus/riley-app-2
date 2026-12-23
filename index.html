@@ -24,6 +24,7 @@
   --hdr: var(--bg);   /* header band */
   --nav-bg: #FFFFFF; --nav-fg: #71717A; --nav-on: #09090B; --nav-pill: #F4F4F5; --nav-line: #E4E4E7;   /* bottom bar */
   --c-wee: #1A7F93; --c-poo: #8B5A2B; --c-acc: #B83A2E; --c-meal: #BF5F0A; --c-nap: #5252B8; --c-play: #2F7A4D; --c-walk: #7A4FA8;  /* action icon colours */
+  --nap-bg: #2C5F9E; --nap-ink: #FFFFFF; --wake-bg: #F2B33D; --wake-ink: #09090B;   /* the Nap / Woke up button: a solid fill, so his state shows at a glance */
   --on-media: #FFFFFF;                                  /* text on photos, person colours and dark overlays */
   --scrim: rgba(0,0,0,.35); --scrim-caption: rgba(0,0,0,.55);  /* behind modals / under photo captions */
   --viewer-bg: rgba(10,8,6,.96); --viewer-btn: rgba(255,255,255,.14);
@@ -36,13 +37,15 @@
     --ok-bg:#1F3328; --warn-bg:#3A2D17; --alert-bg:#3D211D; --ok:#7CC49A; --warn:#E5B567; --alert:#F08A7E;
     --p1:#6FA3E0; --p2:#E08AB8; --p3:#9C8E80;
     --nav-bg:#09090B; --nav-fg:#A1A1AA; --nav-on:#FAFAFA; --nav-pill:#27272A; --nav-line:#27272A;
-    --c-wee:#4FC3D6; --c-poo:#C99063; --c-acc:#F08A7E; --c-meal:#F0A04B; --c-nap:#9A9AF0; --c-play:#7CC49A; --c-walk:#B79AE0; }
+    --c-wee:#4FC3D6; --c-poo:#C99063; --c-acc:#F08A7E; --c-meal:#F0A04B; --c-nap:#9A9AF0; --c-play:#7CC49A; --c-walk:#B79AE0;
+    --nap-bg:#8DB8EC; --nap-ink:#09090B; }
 }
 :root.night { --bg:#050506; --card:#0E0E10; --ink:#C4C4CA; --muted:#80808A; --line:#1F1F23; --line-strong:#666670; --ring:#80808A;
   --ok-bg:#16241C; --warn-bg:#2B2112; --alert-bg:#2E1814; --ok:#6BAF88; --warn:#D4A55A; --alert:#E07A6E;
   --accent:#A1A1AA; --accent-text:#A1A1AA; --accent-ink:#09090B; --p1:#5B8CC4; --p2:#C47AA2; --p3:#8C7F72;
   --nav-bg:#050506; --nav-fg:#80808A; --nav-on:#C4C4CA; --nav-pill:#1F1F23; --nav-line:#1F1F23;
-  --c-wee:#43AEC0; --c-poo:#B58058; --c-acc:#E07A6E; --c-meal:#D98B3E; --c-nap:#8888DC; --c-play:#6BAF88; --c-walk:#A488CC; }
+  --c-wee:#43AEC0; --c-poo:#B58058; --c-acc:#E07A6E; --c-meal:#D98B3E; --c-nap:#8888DC; --c-play:#6BAF88; --c-walk:#A488CC;
+  --nap-bg:#2B4A70; --nap-ink:#D6DCE6; --wake-bg:#A87722; --wake-ink:#09090B; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body { padding: 0 16px calc(84px + env(safe-area-inset-bottom)); min-height: 100vh; min-height: 100dvh; }
@@ -125,6 +128,8 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; white-space
 .act[data-type="wee"] { --ic: var(--c-wee); } .act[data-type="poo"] { --ic: var(--c-poo); } .act[data-type="accident"] { --ic: var(--c-acc); }
 .act[data-type="meal"] { --ic: var(--c-meal); } .act[data-type="nap"] { --ic: var(--c-nap); } .act[data-type="play"] { --ic: var(--c-play); }
 .act[data-type="walk"] { --ic: var(--c-walk); }
+#napBtn { background: var(--nap-bg); border-color: var(--nap-bg); color: var(--nap-ink); --ic: var(--nap-ink); font-weight: 600; }
+#napBtn.woke { background: var(--wake-bg); border-color: var(--wake-bg); color: var(--wake-ink); --ic: var(--wake-ink); }
 .act.primary { background: color-mix(in srgb, var(--ic, var(--ink)) 12%, var(--bg)); border-color: color-mix(in srgb, var(--ic, var(--ink)) 45%, var(--bg)); }
 .act.primary .ic { width: 34px; height: 34px; }
 .act.primary.soft { background: none; border-color: var(--line); }
@@ -255,7 +260,7 @@ body:not(.console):not(.sitter) #log.day > :not(#logSeg):not(#dayView) { display
 .dtick { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--muted); background: var(--card); display: grid; place-items: center; font-weight: 800; font-size: 20px; color: var(--card); }
 .drow.done .dtick { background: var(--ok); border-color: var(--ok); }
 .dgap { flex: none; width: 44px; }
-.dwoke { flex: none; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--line-strong); border-radius: var(--r-ctl); font-weight: 600; background: var(--card); }
+.dwoke { flex: none; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--wake-bg); border-radius: var(--r-ctl); font-weight: 600; background: var(--wake-bg); color: var(--wake-ink); }
 .dnow { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 700; font-size: 14px; margin: 6px 0; }
 .dnow::after { content: ""; flex: 1; height: 2px; background: var(--accent); border-radius: 2px; }
 .outGrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 12px; }
@@ -943,6 +948,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=8d3560aa"></script>
+<script type="module" src="app.js?v=acc98ac7"></script>
 </body>
 </html>
