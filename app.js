@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=10834e5f";
-import { defaults, vapidKey } from "./config.js?v=10834e5f";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=10834e5f";
-import { pooDiary } from "./poo.js?v=10834e5f";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=10834e5f";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=10834e5f";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=10834e5f";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=10834e5f";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=10834e5f";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=10834e5f";
+import { openStore, DEMO } from "./store.js?v=8d3560aa";
+import { defaults, vapidKey } from "./config.js?v=8d3560aa";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=8d3560aa";
+import { pooDiary } from "./poo.js?v=8d3560aa";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=8d3560aa";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=8d3560aa";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=8d3560aa";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=8d3560aa";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=8d3560aa";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=8d3560aa";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -1546,6 +1546,7 @@ function renderGuide() {
     ${card("Cues – the words we use", cuesHtml)}
     ${card("Accidents", accidents)}
     ${card("Bedtime and crate", night)}
+    ${shared.microchip ? card("Microchip", `<p class="big">${esc(shared.microchip)}</p>`) : ""}
     ${card("Who to call", contacts || `<p class="muted">Add the vet and owners’ phone numbers in Settings → Sitter guide details.</p>`)}
     ${shared.quirks ? card("Quirks &amp; notes", `<p class="notes">${esc(shared.quirks)}</p>`) : ""}`;
 }
@@ -1570,7 +1571,7 @@ function fillSettings() {
   $("#sWorm").value = shared.intervals.worming; $("#sFlea").value = shared.intervals.flea;
   const ph = shared.ownerPhones || [];
   $("#sFood").value = shared.foodBrand || ""; $("#sMealTimes").value = shared.mealTimes || "";
-  $("#sVet").value = shared.vetName || ""; $("#sVetPh").value = shared.vetPhone || ""; $("#sVetAddr").value = shared.vetAddress || "";
+  $("#sVet").value = shared.vetName || ""; $("#sVetPh").value = shared.vetPhone || ""; $("#sVetAddr").value = shared.vetAddress || ""; $("#sChip").value = shared.microchip || "";
   $("#sEmName").value = shared.emergencyVetName || ""; $("#sEmPh").value = shared.emergencyVetPhone || "";
   $("#sPh1").value = ph[0] || ""; $("#sPh2").value = ph[1] || "";
   $("#sPh1L").textContent = `${m[0] || "Person 1"} – phone`; $("#sPh2L").textContent = `${m[1] || "Person 2"} – phone`;
@@ -1591,7 +1592,7 @@ $("#sSave").onclick = async () => {
     weeIntervalMin: clamp($("#sInt").value, 15, 480, 60), bedtime: $("#sBed").value || "22:00", wakeTime: $("#sWake").value || "06:30", walksFrom: $("#sWalks").value || "",
     intervals: { worming: clamp($("#sWorm").value, 7, 180, 14), flea: clamp($("#sFlea").value, 7, 180, 30) },
     foodBrand: $("#sFood").value.trim(), mealTimes: $("#sMealTimes").value.trim(),
-    vetName: $("#sVet").value.trim(), vetPhone: $("#sVetPh").value.trim(), vetAddress: $("#sVetAddr").value.trim(),
+    vetName: $("#sVet").value.trim(), vetPhone: $("#sVetPh").value.trim(), vetAddress: $("#sVetAddr").value.trim(), microchip: $("#sChip").value.replace(/[^0-9A-Za-z ]/g, "").trim(),
     emergencyVetName: $("#sEmName").value.trim(), emergencyVetPhone: $("#sEmPh").value.trim(),
     ownerPhones: [$("#sPh1").value.trim(), $("#sPh2").value.trim()],
     crateNotes: $("#sCrate").value.trim(), quirks: $("#sQuirks").value.trim(),

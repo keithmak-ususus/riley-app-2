@@ -574,7 +574,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
           <div class="form">
             <div class="two">
               <select id="hKind">
-                <option>Vaccination</option><option>Vet visit</option><option>Grooming</option><option>Microchip</option><option>Other</option>
+                <option>Vaccination</option><option>Vet visit</option><option>Other</option>
               </select>
               <input id="hDate" type="date" aria-label="Due date">
             </div>
@@ -738,6 +738,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <div class="field" style="margin:0"><label for="sEmPh">Emergency vet – phone</label><input id="sEmPh" type="tel" inputmode="tel"></div>
       </div>
       <div class="field"><label for="sVetAddr">Vet – address</label><input id="sVetAddr" autocomplete="street-address"></div>
+      <div class="field"><label for="sChip">Microchip number</label><input id="sChip" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="15 digits, from the vet or breeder"></div>
       <div class="field"><label for="sEmName">Emergency vet – name and address</label><input id="sEmName"></div>
       <div class="two form" style="margin:0 0 12px">
         <div class="field" style="margin:0"><label for="sPh1" id="sPh1L">Person 1 – phone</label><input id="sPh1" type="tel" inputmode="tel"></div>
@@ -942,6 +943,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=10834e5f"></script>
+<script type="module" src="app.js?v=8d3560aa"></script>
 </body>
 </html>
