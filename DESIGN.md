@@ -231,6 +231,8 @@ Quietly rounded, one dominant radius. Tokens: `--radius` 10px (cards, tiles, log
 ### Action colours
 Each log action has its own icon colour so it can be recognised before reading: Wee teal, Poo brown, Accident red, Meal orange, Nap indigo, Play green, Walk purple (`--c-wee`, `--c-poo`, … with lighter dark and night values). Only the icon (and the Wee/Poo tint) uses it. The label always stays, so colour is never the only cue. These hues avoid the two person colours (blue, magenta) as far as possible and are used for action icons only, never for status.
 
+**Nap / Woke up is the one solid button.** It fills with calm blue (`--nap-bg`) while he is awake and amber (`--wake-bg`) while he is asleep, so his state is readable from across the room; the icon and label change too, so colour is not the only cue. Text on the fill is at least 4.5:1 in light, dark and night. The Day view's Woke up button uses the same amber.
+
 ### Icons
 One set of hand-drawn inline SVG line icons (`<symbol id="i-…">` sprite at the top of `<body>`): 24px grid, 1.75 stroke, round caps, `currentColor`, so they follow light, dark, night and the white-on-terracotta buttons. Never emoji (they differ per device and read as childish). Add a new icon as another `<symbol>`; keep the same stroke.
 

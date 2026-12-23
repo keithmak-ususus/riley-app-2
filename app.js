@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=8d3560aa";
-import { defaults, vapidKey } from "./config.js?v=8d3560aa";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=8d3560aa";
-import { pooDiary } from "./poo.js?v=8d3560aa";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=8d3560aa";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=8d3560aa";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=8d3560aa";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=8d3560aa";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=8d3560aa";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=8d3560aa";
+import { openStore, DEMO } from "./store.js?v=acc98ac7";
+import { defaults, vapidKey } from "./config.js?v=acc98ac7";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=acc98ac7";
+import { pooDiary } from "./poo.js?v=acc98ac7";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=acc98ac7";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=acc98ac7";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=acc98ac7";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=acc98ac7";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=acc98ac7";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=acc98ac7";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -981,7 +981,7 @@ function render() {
   $("#tMeal").className = "tile" + (meals.length > n || food.over > 5 ? " warn" : "");
   renderFood(food);
 
-  const nb = $("#napBtn"); nb.querySelector("use").setAttribute("href", asleep ? "#i-sun" : "#i-moon"); nb.lastElementChild.textContent = asleep ? "Woke up" : "Nap";
+  const nb = $("#napBtn"); nb.querySelector("use").setAttribute("href", asleep ? "#i-sun" : "#i-moon"); nb.lastElementChild.textContent = asleep ? "Woke up" : "Nap"; nb.classList.toggle("woke", asleep);
 
   $("#nudge").classList.add("hidden");   // the Next trip out tile says what is due; the old banner and routine steps are gone (they live in the sitter guide)
 
