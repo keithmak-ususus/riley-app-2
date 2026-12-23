@@ -1,14 +1,14 @@
-import { openStore, DEMO } from "./store.js?v=3145d202";
-import { defaults, vapidKey } from "./config.js?v=3145d202";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=3145d202";
-import { countsIn, duration } from "./day.js?v=3145d202";
-import { pooDiary } from "./poo.js?v=3145d202";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=3145d202";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=3145d202";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=3145d202";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=3145d202";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=3145d202";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=3145d202";
+import { openStore, DEMO } from "./store.js?v=16dab407";
+import { defaults, vapidKey } from "./config.js?v=16dab407";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=16dab407";
+import { countsIn, duration, diaryBlocks } from "./day.js?v=16dab407";
+import { pooDiary } from "./poo.js?v=16dab407";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=16dab407";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=16dab407";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=16dab407";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=16dab407";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=16dab407";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=16dab407";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -62,6 +62,7 @@ function join(code) {
 }
 
 let subscribed = false;
+const liveSince = Date.now() - 10 * 864e5;   // events from here on are always loaded and live; the Diary fetches older days when asked
 
 // ---- Google sign-in and owner access (rules are in firestore.rules) ----
 function showSignIn(problem) {
@@ -317,7 +318,7 @@ function begin() {
   if (subscribed) return; subscribed = true;
   const owner = role === "owner";
   if (owner) { initReminders().catch(console.error); loadOwners(); $("#invFrom").value = dayKey(Date.now()); $("#invTo").value = dayKey(Date.now() + 7 * DAY); }
-  const since = Date.now() - 10 * DAY;
+  const since = liveSince;
   store.subscribe("events", (rows, err) => { if (rows) { events = rows; render(); } else if (err) (owner ? showSignIn("denied") : showPin({ why: "revoked" })); }, since);
   if (owner) {
     store.subscribe("invites", (rows) => { if (rows) { invites = rows; renderSitters(); } });
@@ -357,6 +358,7 @@ function applyView() {
   document.body.classList.toggle("console", c);
   document.body.classList.toggle("display", c && ls.get("riley:display", "") === "1");
   syncDisplay();
+  if (store) renderToday();   // the console lists today; the phone shows the Diary
   if (c) keepAwake(); else showTab(ls.get("riley:tab", "log"));
 }
 addEventListener("resize", () => ls.get("riley:view", "auto") === "auto" && applyView());
@@ -384,6 +386,7 @@ function showTab(t) {
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
   scrollTo(0, 0);
   if (t === "guide") renderGuide();
+  if (t === "today" && store) showDiary(midnight());   // the Diary always opens on today
 }
 document.querySelectorAll("nav.tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
 
@@ -508,7 +511,6 @@ async function log(type, at = Date.now(), grams) {
 
 // ---------- log something that happened earlier ----------
 // Events older than the 10-day window the app loads would vanish, so stop a little short of it.
-const MAX_BACK = 9 * DAY;
 const earlierUsed = () => ls.get("riley:usedEarlier", "") === "1";
 function showEarlierHint() { $("#earlierHint").classList.toggle("hidden", earlierUsed()); }
 showEarlierHint();
@@ -566,7 +568,6 @@ function editEntry(ev) {
     const d = new Date(ev.at); d.setHours(+m[1], +m[2], 0, 0);
     const at = d.getTime(), patch = {};
     if (at > Date.now()) return fail("That time hasn't happened yet");
-    if (Date.now() - at > MAX_BACK) return fail("That's too far back");
     if (at !== ev.at) patch.at = at;
     if (isMeal) {
       const g = Math.round(+$("#editGrams").value);
@@ -960,27 +961,64 @@ function ageText(withArrival = true) {
   return t;
 }
 
-function renderToday() {
-  const t = today();
-
-  const tl = $("#timeline"); tl.innerHTML = "";
-  $("#tlHint").classList.toggle("hidden", !t.length);
-  if (!t.length) { tl.innerHTML = `<div class="empty">Nothing logged yet today</div>`; return; }
-  [...t].reverse().forEach((e, i) => {
-    const row = document.createElement("div"); row.className = "row";
-    const isMeal = e.type === "meal" || e.type === "treat";
-    const detail = isPoo(e.type) ? pooDetail(e) : "";
-    const mine = role !== "sitter" || e.byUid === store.user()?.uid;
-    const hint = mine && detail ? esc(detail) : "";
-    row.innerHTML = `<span class="t">${hm(e.at)}</span>
-      <button class="what">${esc(LABEL[e.type] || e.type)}${isMeal && e.grams ? ` · ${e.grams} g` : ""}${hint ? `<small>${hint}</small>` : ""}</button>
-      ${byline(e.by)}<button class="x" aria-label="Delete">×</button>`;
-    const what = row.querySelector(".what");
-    if (mine) what.onclick = () => editEntry(e); else { what.disabled = true; row.querySelector(".x").remove(); }
-    if (mine) row.querySelector(".x").onclick = () => confirm(`Delete "${LABEL[e.type]}" at ${hm(e.at)}?`) && store.remove("events", e.id);
-    tl.append(row);
-  });
+// One logged entry as a row: time, what, who, delete. Tapping it edits it (a sitter only their own).
+function eventRow(e) {
+  const row = document.createElement("div"); row.className = "row";
+  const isMeal = e.type === "meal" || e.type === "treat", detail = isPoo(e.type) ? pooDetail(e) : "";
+  const mine = role !== "sitter" || e.byUid === store.user()?.uid;
+  row.innerHTML = `<span class="t">${hm(e.at)}</span>
+    <button class="what">${esc(LABEL[e.type] || e.type)}${isMeal && e.grams ? ` · ${e.grams} g` : ""}${mine && detail ? `<small>${esc(detail)}</small>` : ""}</button>
+    ${byline(e.by)}<button class="x" aria-label="Delete">×</button>`;
+  const what = row.querySelector(".what"), x = row.querySelector(".x");
+  if (mine) {
+    what.onclick = () => editEntry(e);
+    x.onclick = () => confirm(`Delete "${LABEL[e.type]}" at ${hm(e.at)}?`) && store.remove("events", e.id);
+  } else { what.disabled = true; x.remove(); }
+  return row;
 }
+function renderToday() {
+  if (!isConsole()) return renderDiary();
+  const t = today(), tl = $("#timeline"); tl.innerHTML = "";
+  if (!t.length) { tl.innerHTML = `<div class="empty">Nothing logged yet today</div>`; return; }
+  [...t].reverse().forEach((e) => tl.append(eventRow(e)));
+}
+
+// ---- Diary (phone): a day in blocks, one per meal (day.js). Days older than the live window are loaded when opened. ----
+let diaryDay = null, diaryOld = null, diaryStop = null;   // midnight of the day shown (null = today); its events once loaded; how to stop listening
+const diaryOpen = new Set();
+const shiftDay = (ms, n) => { const d = new Date(ms); d.setDate(d.getDate() + n); return d.getTime(); };
+function showDiary(day) {
+  diaryStop?.(); diaryStop = null; diaryOld = null; diaryOpen.clear();
+  diaryDay = day >= midnight() ? null : day;
+  if (diaryDay !== null && shiftDay(diaryDay, -1) < liveSince)   // the day before too, for a sleep that crossed midnight
+    diaryStop = store.subscribe("events", (rows) => { diaryOld = rows || "error"; renderDiary(); }, shiftDay(diaryDay, -1), shiftDay(diaryDay, 1));
+  renderDiary();
+}
+function renderDiary() {
+  const from = diaryDay ?? midnight(), isToday = diaryDay === null, end = shiftDay(from, 1), root = $("#diary");
+  const date = new Date(from).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  $("#dLabel").innerHTML = isToday ? `Today<small>${date}</small>` : from === shiftDay(midnight(), -1) ? `Yesterday<small>${date}</small>` : `${date}<small>Tap for today</small>`;
+  $("#dNext").disabled = isToday; $("#dPrev").disabled = from <= dob();
+  const rows = diaryStop ? diaryOld : events;
+  root.innerHTML = "";
+  if (!Array.isArray(rows)) { root.innerHTML = `<div class="empty">${rows === "error" ? "Couldn't load this day. Check your signal and try again." : "Loading…"}</div>`; return; }
+  const blocks = diaryBlocks({ events: rows, from, to: isToday ? Date.now() + 1 : end, mealsPerDay: Math.max(1, +shared.mealsPerDay || 4) });
+  if (!blocks.some((b) => b.items.length)) { root.innerHTML = `<div class="empty">${isToday ? "Nothing logged yet today" : "Nothing logged on this day"}</div>`; return; }
+  for (const b of blocks) {
+    const c = b.counts, el = document.createElement("details"); el.className = "meal" + (b.meal ? "" : " early"); el.open = diaryOpen.has(b.id);
+    const inside = (n) => (n ? ` (${n} indoors)` : "");
+    const line = [c.wee && `${c.wee} wee${inside(c.weeIn)}`, c.poo && `${c.poo} poo${inside(c.pooIn)}`, c.sleepMs >= MIN && `${duration(c.sleepMs)} asleep`,
+      c.play && `${c.play} play`, c.walk && `${c.walk} walk${c.walk > 1 ? "s" : ""}`, c.treatGrams && `${c.treatGrams} g treats`].filter(Boolean).join(" · ");
+    el.innerHTML = `<summary><div class="mhead">${esc(b.title)}${b.meal ? `<span>${hm(b.meal.at)}${b.meal.grams ? ` · ${b.meal.grams} g` : ""}</span>` : ""}</div>
+      <div class="mcount">${line || "Nothing else logged"}</div></summary>`;
+    b.items.forEach((e) => el.append(eventRow(e)));
+    el.ontoggle = () => (el.open ? diaryOpen.add(b.id) : diaryOpen.delete(b.id));
+    root.append(el);
+  }
+}
+$("#dPrev").onclick = () => showDiary(shiftDay(diaryDay ?? midnight(), -1));
+$("#dNext").onclick = () => showDiary(shiftDay(diaryDay ?? midnight(), 1));
+$("#dLabel").onclick = () => showDiary(midnight());
 
 // =====================================================================
 // Health: reminders, treatments, weight

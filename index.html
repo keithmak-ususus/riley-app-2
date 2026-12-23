@@ -137,13 +137,25 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; white-space
 .actions.other .act { min-height: 64px; padding: 8px 6px; gap: 2px; font-size: 15px; font-weight: 500; }
 .actions.other .act .ic { width: 22px; height: 22px; }
 
-.tlhint { font-size: 14px; margin: 8px 4px 0; }
 .counts { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip { border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 8px 14px; font-size: 14px;
   display: inline-flex; align-items: center; gap: 6px; }
 .chip b { font-variant-numeric: tabular-nums; }
 .list { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .list:empty { display: none; }
+.daynav { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.daynav .iconbtn { font-size: 24px; line-height: 1; }
+.daynav .iconbtn:disabled { opacity: .3; cursor: default; }
+.daynav .dlabel { flex: 1; min-height: 44px; background: none; font-size: 18px; font-weight: 600; }
+.daynav .dlabel small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.meal { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); margin-bottom: 10px; overflow: hidden; }
+.meal summary { list-style: none; cursor: pointer; padding: 12px 14px; min-height: 64px; }
+.meal summary::-webkit-details-marker { display: none; }
+.meal .mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 18px; font-weight: 600; }
+.meal .mhead span { font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meal .mcount { color: var(--muted); font-size: 15px; margin-top: 2px; }
+.meal.early .mhead { font-size: 16px; font-weight: 500; }
+body:not(.console) #timeline, body:not(.console) .console-only { display: none; }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); }
 .row:first-child { border-top: 0; }
 .row .what { min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
@@ -361,7 +373,7 @@ nav.tabs button.dot::after { content: ""; position: absolute; top: 8px; left: ca
 /* ---------- iPad console ---------- */
 body.console { padding: max(12px, env(safe-area-inset-top)) 28px 12px; }
 body.console nav.tabs, body.console .tab-only, body.console #awayBtn, body.console #train, body.console #photos,
-body.console #pooWrap, body.console #tlHint, body.console .phone-only { display: none !important; }
+body.console #pooWrap, body.console .phone-only { display: none !important; }
 body.console .clock { display: block; }
 .viewback { display: none; }
 body.console .viewback { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: var(--r-pill); background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 15px; flex: none; }
@@ -550,10 +562,15 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
     <div>
       <!-- ================= TODAY ================= -->
       <section id="today" class="hidden">
-        <h2 class="first-h2">Today</h2>
+        <h2 class="first-h2 console-only">Today</h2>
+        <div class="daynav phone-only">
+          <button class="iconbtn" id="dPrev" aria-label="Previous day">‹</button>
+          <button class="dlabel" id="dLabel"></button>
+          <button class="iconbtn" id="dNext" aria-label="Next day">›</button>
+        </div>
+        <div id="diary" class="phone-only"></div>
         <div class="list" id="timeline"></div>
-        <p class="muted tlhint" id="tlHint">Tap an entry to edit it.</p>
-        <div id="consoleRoutine" class="list"></div>
+                <div id="consoleRoutine" class="list"></div>
         <div id="consoleTip"></div>
       </section>
 
@@ -759,7 +776,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 
   <nav class="tabs" id="tabs">
     <button data-tab="log" class="on"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span>Log</button>
-    <button data-tab="today"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></span>Today</button>
+    <button data-tab="today"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></span>Diary</button>
     <button data-tab="train"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span>Train</button>
     <button data-tab="health"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></span>Health</button>
     <button data-tab="guide" class="guidetab"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span>Guide</button>
@@ -948,6 +965,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=3145d202"></script>
+<script type="module" src="app.js?v=16dab407"></script>
 </body>
 </html>
