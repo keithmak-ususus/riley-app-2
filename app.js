@@ -1,14 +1,14 @@
-import { openStore, DEMO } from "./store.js?v=096bb722";
-import { defaults, vapidKey } from "./config.js?v=096bb722";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=096bb722";
-import { countsIn, duration, diaryBlocks } from "./day.js?v=096bb722";
-import { pooDiary } from "./poo.js?v=096bb722";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=096bb722";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=096bb722";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=096bb722";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=096bb722";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=096bb722";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=096bb722";
+import { openStore, DEMO } from "./store.js?v=efc060a6";
+import { defaults, vapidKey } from "./config.js?v=efc060a6";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=efc060a6";
+import { countsIn, duration, diaryBlocks } from "./day.js?v=efc060a6";
+import { pooDiary } from "./poo.js?v=efc060a6";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=efc060a6";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=efc060a6";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=efc060a6";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=efc060a6";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=efc060a6";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=efc060a6";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -323,6 +323,7 @@ function begin() {
   if (owner) {
     store.subscribe("invites", (rows) => { if (rows) { invites = rows; renderSitters(); } });
     store.subscribe("members", (rows) => { if (rows) memberDocs = rows; });
+    store.subscribe("profile", (rows) => { profErr = !rows; if (rows) priv = rows.find((r) => r.id === "main") || {}; renderProfile(); });
     store.subscribe("health", (rows) => { if (rows) { health = rows; renderHealth(); } });
     store.subscribe("weights", (rows) => { if (rows) { weights = rows.sort((a, b) => a.at - b.at); renderWeights(); render(); } });
     store.subscribe("treatments", (rows) => { if (rows) { treatments = rows; renderHealth(); render(); } });
@@ -380,7 +381,7 @@ async function keepAwake() {
 }
 document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && isConsole() && keepAwake());
 
-const TABS = ["log", "today", "train", "health", "photos", "settings", "guide"];
+const TABS = ["log", "today", "train", "health", "photos", "settings", "guide", "profile"];
 function showTab(t) {
   if (!TABS.includes(t) || (role === "sitter" && !SITTER_TABS.includes(t))) t = "log";
   ls.set("riley:tab", t);
@@ -388,6 +389,7 @@ function showTab(t) {
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
   scrollTo(0, 0);
   if (t === "guide") renderGuide();
+  if (t === "profile") { profEditing = false; renderProfile(); }
   if (t === "today" && store) showDiary(midnight());   // the Diary always opens on today
 }
 document.querySelectorAll("nav.tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
@@ -949,7 +951,7 @@ function render() {
   const av = $("#hdrPhoto");
   if (latest?.thumb) { if (av.src !== latest.thumb) av.src = latest.thumb; av.classList.remove("hidden"); } else av.classList.add("hidden");
 
-  renderToday(); renderRoutine(); renderCoach(); renderUpcoming(); renderPooDiary(); renderCues(); renderGuide(); renderAway();
+  renderToday(); renderRoutine(); renderCoach(); renderUpcoming(); renderPooDiary(); renderCues(); renderGuide(); renderProfile(); renderAway();
   fitCarousel();
 }
 
@@ -1541,12 +1543,69 @@ function renderGuide() {
     ${card("Accidents", accidents)}
     ${card("Bedtime and crate", night)}
     ${shared.microchip ? card("Microchip", `<p class="big">${esc(shared.microchip)}</p>`) : ""}
-    ${card("Who to call", contacts || `<p class="muted">Add the vet and owners’ phone numbers in Settings → Sitter guide details.</p>`)}
+    ${card("Who to call", contacts || `<p class="muted">Add the vet on the Profile page, and the owners’ phone numbers in Settings → Sitter guide details.</p>`)}
     ${shared.quirks ? card("Quirks &amp; notes", `<p class="notes">${esc(shared.quirks)}</p>`) : ""}`;
 }
 $("#openGuide").onclick = () => { showTab("guide"); renderGuide(); };
 $("#guideBack").onclick = () => showTab(role === "sitter" ? "log" : "settings");
 $("#guidePrint").onclick = () => print();
+
+// =====================================================================
+// Profile: the key numbers at a glance (owners only). Opened from the photo or name in the header.
+// Vet, emergency vet and microchip live in settings/main because the sitter guide shows them. Insurance and the vet plan live in
+// profile/main, which sitters cannot read (firestore.rules).
+// =====================================================================
+let priv = {}, profErr = false, profEditing = false;
+const PROFILE = [
+  ["Vet", [["vetName", "Vet"], ["vetPhone", "Phone", "tel"], ["vetAddress", "Address"]]],
+  ["Emergency vet", [["emergencyVetName", "Name and address"], ["emergencyVetPhone", "Phone", "tel"]]],
+  ["Vet plan", [["vetPlan", "Plan", "", 1], ["vetPlanNumber", "Plan number", "copy", 1]]],
+  ["Insurance", [["insurer", "Insurer", "", 1], ["policyNumber", "Policy number", "copy", 1], ["claimsPhone", "Claims phone", "tel", 1]]],
+  ["Microchip", [["microchip", "Number", "copy"]]],
+];   // [setting, label, what the button does, 1 = owner-only]
+function renderProfile() {
+  const root = $("#profBody"); if (!root || role === "sitter" || profEditing || $("#profile").classList.contains("hidden")) return;
+  $("#profEdit").textContent = "Edit"; $("#profDone").textContent = "‹ Done";
+  const w = weights[weights.length - 1], line = (label, v, btn = "") => `<div class="pline"><div class="pv"><small>${esc(label)}</small>${v ? esc(v) : `<span class="none">Not added</span>`}</div>${btn}</div>`;
+  root.innerHTML = `<div class="card"><h3>${esc(shared.dogName || "Riley")}</h3>
+      ${line("Latest weight", w ? `${w.kg} kg` : "", `<button class="btn ghost" id="profWeigh">Log</button>`)}
+      ${line("Weighed", w ? fmtDate(dayKey(w.at)) : "")}
+      ${line("Born", shared.birthDate ? `${new Date(shared.birthDate + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} · ${ageText(false)}` : "")}</div>`
+    + PROFILE.map(([title, fields]) => `<div class="card"><h3>${title}</h3>${fields.map(([k, label, kind, own]) => {
+      const v = String((own ? priv : shared)[k] || "");
+      return line(label, v, v && kind === "tel" ? `<a class="btn ghost" href="${esc(phoneHref(v))}">Call</a>` : v && kind === "copy" ? `<button class="btn ghost" data-copy="${esc(v)}">Copy</button>` : "");
+    }).join("")}</div>`).join("")
+    + (profErr ? `<p class="muted">Couldn’t load insurance and vet plan. The updated Firestore rules may not be published yet.</p>` : "");
+  root.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); toast("Copied"); } catch { toast(b.dataset.copy); }
+  }));
+  $("#profWeigh").onclick = () => { const d = $("#wKg").closest("details"); if (isConsole()) return toast("Log weight on a phone, under Health"); showTab("health"); d.open = true; $("#wKg").focus(); };
+}
+function editProfile() {
+  profEditing = true; $("#profEdit").textContent = "Save"; $("#profDone").textContent = "Cancel";
+  $("#profBody").innerHTML = PROFILE.map(([title, fields]) => `<div class="card"><h3>${title}</h3>${fields.map(([k, label, kind, own]) =>
+    `<div class="field"><label for="p_${k}">${esc(label)}</label><input id="p_${k}" maxlength="200" autocomplete="off"${kind === "tel" ? ` type="tel" inputmode="tel"` : ""} value="${esc(String((own ? priv : shared)[k] || ""))}"></div>`).join("")}</div>`).join("");
+  scrollTo(0, 0);
+}
+async function saveProfile() {
+  const open = {}, own = {};
+  for (const [, fields] of PROFILE) for (const [k, , , o] of fields) {
+    const v = $("#p_" + k).value.trim(), was = String((o ? priv : shared)[k] || "");
+    if (v !== was) (o ? own : open)[k] = v;
+  }
+  try {
+    if (Object.keys(open).length) await store.setDoc("settings", "main", open);
+    if (Object.keys(own).length) await store.setDoc("profile", "main", own);
+  } catch (e) {
+    console.error(e);   // stay in the form, so nothing typed is lost
+    return toast(e.code === "permission-denied" ? "Insurance and vet plan not saved: publish the updated Firestore rules first" : "Couldn’t save. Try again", [], 8000);
+  }
+  Object.assign(shared, open); Object.assign(priv, own);
+  profEditing = false; renderProfile(); toast("Saved");
+}
+$("#profileBtn").onclick = () => showTab("profile");
+$("#profDone").onclick = () => { if (profEditing) { profEditing = false; renderProfile(); } else showTab("log"); };
+$("#profEdit").onclick = () => (profEditing ? saveProfile() : editProfile());
 
 // =====================================================================
 // Settings
@@ -1565,8 +1624,7 @@ function fillSettings() {
   $("#sWorm").value = shared.intervals.worming; $("#sFlea").value = shared.intervals.flea;
   const ph = shared.ownerPhones || [];
   $("#sFood").value = shared.foodBrand || ""; $("#sMealTimes").value = shared.mealTimes || "";
-  $("#sVet").value = shared.vetName || ""; $("#sVetPh").value = shared.vetPhone || ""; $("#sVetAddr").value = shared.vetAddress || ""; $("#sChip").value = shared.microchip || "";
-  $("#sEmName").value = shared.emergencyVetName || ""; $("#sEmPh").value = shared.emergencyVetPhone || "";
+ 
   $("#sPh1").value = ph[0] || ""; $("#sPh2").value = ph[1] || "";
   $("#sPh1L").textContent = `${m[0] || "Person 1"} – phone`; $("#sPh2L").textContent = `${m[1] || "Person 2"} – phone`;
   $("#sCrate").value = shared.crateNotes || ""; $("#sQuirks").value = shared.quirks || "";
@@ -1586,8 +1644,6 @@ $("#sSave").onclick = async () => {
     weeIntervalMin: clamp($("#sInt").value, 15, 480, 60), bedtime: $("#sBed").value || "22:00", wakeTime: $("#sWake").value || "06:30", walksFrom: $("#sWalks").value || "",
     intervals: { worming: clamp($("#sWorm").value, 7, 180, 14), flea: clamp($("#sFlea").value, 7, 180, 30) },
     foodBrand: $("#sFood").value.trim(), mealTimes: $("#sMealTimes").value.trim(),
-    vetName: $("#sVet").value.trim(), vetPhone: $("#sVetPh").value.trim(), vetAddress: $("#sVetAddr").value.trim(), microchip: $("#sChip").value.replace(/[^0-9A-Za-z ]/g, "").trim(),
-    emergencyVetName: $("#sEmName").value.trim(), emergencyVetPhone: $("#sEmPh").value.trim(),
     ownerPhones: [$("#sPh1").value.trim(), $("#sPh2").value.trim()],
     crateNotes: $("#sCrate").value.trim(), quirks: $("#sQuirks").value.trim(),
   };

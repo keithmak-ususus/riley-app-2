@@ -210,6 +210,7 @@ The **console** (iPad landscape, 1180×820) is one screen with **no page scroll*
 - **Diary (phone):** the day grouped around its meals. One card per meal (name, time, grams) with one muted line of counts for everything up to the next meal; tap it for the individual entries. Arrows step through previous days; the tab always opens on today. The console keeps the plain list of today's entries.
 - **Health:** Coming up, the **Poo diary** (a 7-day pattern line, gentle "ask your vet" flags, then every poo by day with its shape, colour and note; tap to edit; three days shown, the rest behind one button) and the treatments list stay visible. **Weight**, **Add a reminder** and **Done** are folded rows (tap to open). There is no Food card: grams are on the Meals tile and in the meal sheet.
 - **Train:** the training log, then Socialisation with every group closed (the "n of m" counts are the summary).
+- **Profile:** opened by tapping the photo or name in the header (a › after the age hints at it). One card each for the dog, vet, emergency vet, vet plan, insurance and microchip; each line is a small label over the value, with Call or Copy beside it. Edit turns the page into a form. Not shown to sitters.
 - **Settings:** folded sections (This device, Household, Reminders, Sitters, Puppy, Food, Toilet, Treatments, Sitter guide details), then Save. A fold is a bordered card with a 48px header and a +/– mark.
 - **Console:** unchanged layout.
 

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { before, after, beforeEach, describe, it } from "node:test";
 
 const HID = "riley-abcdefghjkmnpqrs";           // 22 chars, like the app generates
-const DATA = ["events", "health", "weights", "settings", "treatments", "training", "photos", "photoFull", "devices"];   // devices = phones registered for reminders
+const DATA = ["events", "health", "weights", "settings", "treatments", "training", "photos", "photoFull", "devices", "profile"];   // devices = phones registered for reminders
 let env;
 
 before(async () => {
@@ -276,10 +276,10 @@ describe("sitters: what an active sitter can do", () => {
     await assertSucceeds(getDoc(d(db, "settings/x1")));
     await assertSucceeds(getDoc(d(db, "members/sit1")));
   });
-  it("can't read health, weights, treatments, training, photos, the owners list or others' records", async () => {
+  it("can't read health, weights, treatments, training, photos, insurance and vet plan, the owners list or others' records", async () => {
     await seedInvite({ claimed: true });
     const db = sitter();
-    for (const c of ["health", "weights", "treatments", "training", "photos", "photoFull", "devices"]) await assertFails(getDoc(d(db, `${c}/x1`)));
+    for (const c of ["health", "weights", "treatments", "training", "photos", "photoFull", "devices", "profile"]) await assertFails(getDoc(d(db, `${c}/x1`)));
     await assertFails(getDoc(d(db, "meta/owners")));
     await assertFails(getDoc(d(db, "members/keith")));
   });
@@ -295,7 +295,7 @@ describe("sitters: what an active sitter can do", () => {
   it("can't write anywhere else", async () => {
     await seedInvite({ claimed: true });
     const db = sitter();
-    for (const c of ["health", "weights", "treatments", "training", "photos", "photoFull", "settings", "devices"]) await assertFails(setDoc(d(db, `${c}/new`), { at: 1 }));
+    for (const c of ["health", "weights", "treatments", "training", "photos", "photoFull", "settings", "devices", "profile"]) await assertFails(setDoc(d(db, `${c}/new`), { at: 1 }));
     await assertFails(setDoc(d(db, "meta/owners"), { emails: ["jess@example.com"] }));
     await assertFails(setDoc(d(db, `invites/${IID}`), { name: "x", startsAt: T(NOW), expiresAt: T(NOW + HOUR), createdAt: T(NOW) }));
     await assertFails(setDoc(d(db, `invitePins/${IID}`), { pin: "000000" }));
