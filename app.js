@@ -1,14 +1,14 @@
-import { openStore, DEMO } from "./store.js?v=16dab407";
-import { defaults, vapidKey } from "./config.js?v=16dab407";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=16dab407";
-import { countsIn, duration, diaryBlocks } from "./day.js?v=16dab407";
-import { pooDiary } from "./poo.js?v=16dab407";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=16dab407";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=16dab407";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=16dab407";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=16dab407";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=16dab407";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=16dab407";
+import { openStore, DEMO } from "./store.js?v=096bb722";
+import { defaults, vapidKey } from "./config.js?v=096bb722";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=096bb722";
+import { countsIn, duration, diaryBlocks } from "./day.js?v=096bb722";
+import { pooDiary } from "./poo.js?v=096bb722";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=096bb722";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=096bb722";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=096bb722";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=096bb722";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=096bb722";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=096bb722";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -359,7 +359,9 @@ function applyView() {
   document.body.classList.toggle("display", c && ls.get("riley:display", "") === "1");
   syncDisplay();
   if (store) renderToday();   // the console lists today; the phone shows the Diary
-  if (c) keepAwake(); else showTab(ls.get("riley:tab", "log"));
+  if (c) return void keepAwake();
+  const t = ls.get("riley:tab", "log");   // only when it isn't already showing: a resize (Android's keyboard or address bar) must not reset the page
+  if (!TABS.includes(t) || $("#" + t).classList.contains("hidden")) showTab(t);
 }
 addEventListener("resize", () => ls.get("riley:view", "auto") === "auto" && applyView());
 $("#viewToggle").onclick = () => { ls.set("riley:view", "console"); applyView(); };
