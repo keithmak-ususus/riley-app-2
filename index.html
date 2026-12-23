@@ -175,7 +175,6 @@ svg.chart { width: 100%; height: 120px; display: block; }
 .tip .tiptitle { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .tip .tiptitle .tag { flex: none; margin-top: 2px; }
 .tag.do { background: var(--accent); color: var(--accent-ink); }
-.coach .more { width: 100%; min-height: 48px; }
 .tip h3 { font-size: 16px; font-weight: 600; }
 .tip p { margin: 4px 0 8px; font-size: 14px; line-height: 1.45; }
 .tip .foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -362,7 +361,7 @@ nav.tabs button.dot::after { content: ""; position: absolute; top: 8px; left: ca
 /* ---------- iPad console ---------- */
 body.console { padding: max(12px, env(safe-area-inset-top)) 28px 12px; }
 body.console nav.tabs, body.console .tab-only, body.console #awayBtn, body.console #train, body.console #photos,
-body.console #coachTodayWrap, body.console #pooWrap, body.console #tlHint, body.console .phone-only { display: none !important; }
+body.console #pooWrap, body.console #tlHint, body.console .phone-only { display: none !important; }
 body.console .clock { display: block; }
 .viewback { display: none; }
 body.console .viewback { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: var(--r-pill); background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 15px; flex: none; }
@@ -422,7 +421,7 @@ body.console #consoleTip { display: block; margin-top: 10px; }
 .guidetab { display: none; }
 body.sitter .guidetab { display: block; }
 body.sitter nav.tabs button[data-tab="train"], body.sitter nav.tabs button[data-tab="health"], body.sitter nav.tabs button[data-tab="photos"],
-body.sitter #gear, body.sitter #viewToggle, body.sitter #coachTodayWrap, body.sitter .photo-nudge, body.sitter #consoleTip,
+body.sitter #gear, body.sitter #viewToggle, body.sitter .photo-nudge, body.sitter #consoleTip,
 body.sitter #displayToggle, body.sitter #phoneView { display: none !important; }
 body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !important; }
 .srow { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--line); }
@@ -558,8 +557,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
 
       <!-- ================= HEALTH ================= -->
       <section id="health" class="hidden">
-        <div id="coachTodayWrap"><h2 class="first-h2">Tips</h2><div class="coach" id="coachToday"></div></div>
-        <h2>Coming up</h2>
+        <h2 class="first-h2">Coming up</h2>
         <div class="list" id="upcoming"></div>
         <div id="pooWrap"><h2>Poo diary</h2><div id="pooDiary"></div></div>
         <div class="phone-area">
@@ -948,6 +946,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=acc98ac7"></script>
+<script type="module" src="app.js?v=4d5174c2"></script>
 </body>
 </html>
