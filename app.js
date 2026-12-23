@@ -1,14 +1,14 @@
-import { openStore, DEMO } from "./store.js?v=53ff5ca2";
-import { defaults, vapidKey } from "./config.js?v=53ff5ca2";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=53ff5ca2";
-import { countsIn, duration, diaryBlocks } from "./day.js?v=53ff5ca2";
-import { pooDiary } from "./poo.js?v=53ff5ca2";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=53ff5ca2";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=53ff5ca2";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=53ff5ca2";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=53ff5ca2";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=53ff5ca2";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=53ff5ca2";
+import { openStore, DEMO } from "./store.js?v=0356c70d";
+import { defaults, vapidKey } from "./config.js?v=0356c70d";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=0356c70d";
+import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=0356c70d";
+import { pooDiary } from "./poo.js?v=0356c70d";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=0356c70d";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=0356c70d";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=0356c70d";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=0356c70d";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=0356c70d";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=0356c70d";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -492,9 +492,26 @@ function pooPrompt(id, ev, msg) {
 const fp = (list = events) => foodPlan({ dailyGrams: shared.dailyGrams, treatGrams: shared.treatGrams, treatPct: shared.treatPct, mealsPerDay: shared.mealsPerDay, events: list });
 const portion = () => fp().portion;
 
-async function log(type, at = Date.now(), grams) {
+// Same thing logged in the last 10 minutes (often by the other person)? Ask first. Resolves to true to go ahead.
+function okToLog(type, at, by) {
+  const e = recentRepeat(events, type, at, by); if (!e) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const modal = $("#dupModal"), mins = Math.round((Date.now() - e.at) / MIN), flip = e.type !== type;
+    const whoBy = !isConsole() && e.by === me ? "you" : e.by;
+    $("#dupTitle").textContent = flip ? `Log “${LABEL[type]}” too?` : "Log it twice?";
+    $("#dupText").textContent = `${LABEL[e.type]} was logged ${whoBy ? `by ${whoBy} ` : ""}${mins < 1 ? "just now" : mins <= 60 ? `${mins} min ago` : `at ${hm(e.at)}`}.`;
+    $("#dupYes").textContent = flip ? `Log “${LABEL[type]}”` : "Log it again";
+    const timer = isConsole() ? setTimeout(() => done(false), 15000) : 0;   // the wall iPad never stays stuck on a question
+    function done(v) { clearTimeout(timer); modal.classList.add("hidden"); if (!v) toast("Not logged"); resolve(v); }
+    $("#dupCancel").onclick = () => done(false); $("#dupYes").onclick = () => done(true);
+    modal.classList.remove("hidden");
+  });
+}
+async function log(type, at = Date.now(), grams, checked = false) {
+  if (!checked && type !== "treat" && !(await okToLog(type, at))) return;
   const by = await who(`${LABEL[type]} – who's logging?`);
   if (by === null) return;
+  if (type === "treat" && !(await okToLog(type, at, by))) return;   // needs to know who is logging
   const ev = { type, at, by };
   if (store.user()) ev.byUid = store.user().uid;   // lets a sitter edit or undo only their own entries
   if (type === "meal") { const g = grams !== undefined ? grams : portion(); if (g > 0) ev.grams = g; }
@@ -887,7 +904,7 @@ $("#foodDone").onclick = () => $("#foodSheet").classList.add("hidden");
 async function dayTick(b) {
   if (b.done) return dayUntick(b);
   if (b.kind === "out") { const t = await askOutcome(); return t && log(t); }
-  if (b.kind === "meal") { const g = await askMeal(); return g === null ? undefined : log("meal", Date.now(), g); }
+  if (b.kind === "meal") { if (!(await okToLog("meal", Date.now()))) return; const g = await askMeal(); return g === null ? undefined : log("meal", Date.now(), g, true); }
   if (b.kind === "nap") return log(isAsleep() ? "wake" : "sleep");
   return log(b.kind === "walk" ? "walk" : "play");
 }
