@@ -844,6 +844,17 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
+<div class="modal hidden" id="dupModal" role="alertdialog" aria-labelledby="dupTitle" aria-describedby="dupText">
+  <div class="box">
+    <h3 id="dupTitle">Log it twice?</h3>
+    <p id="dupText" style="margin:8px 0 0;font-size:17px"></p>
+    <div class="timeRow" style="margin-top:16px">
+      <button class="btn ghost" id="dupYes">Log it again</button>
+      <button class="btn" id="dupNo">Don't log</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal hidden" id="foodSheet" role="dialog" aria-label="Food today">
   <div class="box">
     <h3>Food today</h3>
@@ -978,6 +989,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=53ff5ca2"></script>
+<script type="module" src="app.js?v=0a3019b2"></script>
 </body>
 </html>

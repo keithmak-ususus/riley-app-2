@@ -37,3 +37,12 @@ export function diaryBlocks({ events, from, to }) {
   meals.forEach((m, i) => out.push(block(m.id || `meal${i}`, `Meal ${i + 1}`, m, m.at, meals[i + 1]?.at ?? to)));
   return out;
 }
+
+// The entry this one may be repeating: the closest one of the same kind within 10 minutes either side, or null.
+// Nap and Woke up share a button that flips after the first tap, so they count as the same. Several treats in a row
+// are normal in training, so a treat only counts when someone else (not `by`) logged it.
+export const REPEAT_MS = 10 * 6e4;
+export function recentRepeat(events, type, at, by) {
+  const same = type === "sleep" || type === "wake" ? ["sleep", "wake"] : [type], gap = (e) => Math.abs(e.at - at);
+  return events.filter((e) => same.includes(e.type) && gap(e) <= REPEAT_MS && (type !== "treat" || e.by !== by)).sort((a, b) => gap(a) - gap(b))[0] || null;
+}

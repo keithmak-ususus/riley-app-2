@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sleepIn, countsIn, duration, diaryBlocks } from "../../day.js";
+import { sleepIn, countsIn, duration, diaryBlocks, recentRepeat } from "../../day.js";
 
 const H = 36e5, d0 = new Date(2026, 11, 23).getTime(), ev = (type, h, extra = {}) => ({ type, at: d0 + h * H, ...extra });
 
@@ -40,4 +40,19 @@ test("diary: no meals, extra meals and an empty day", () => {
   assert.deepEqual(day([ev("wee", 9)]).map((x) => x.title), ["No meals logged"]);
   assert.deepEqual(day([7, 9, 11, 13, 15].map((h) => ev("meal", h))).map((x) => x.title), ["Meal 1", "Meal 2", "Meal 3", "Meal 4", "Meal 5"]);
   assert.deepEqual(day([]), []);
+});
+
+test("repeat: same kind within 10 minutes either side, closest first", () => {
+  const evs = [ev("wee", 9, { id: "a" }), ev("wee", 9.1, { id: "b" }), ev("poo", 9.15)], m = H / 60;
+  assert.equal(recentRepeat(evs, "wee", d0 + 9.15 * H)?.id, "b");
+  assert.equal(recentRepeat(evs, "wee", d0 + 9 * H - 10 * m)?.id, "a");
+  assert.equal(recentRepeat(evs, "wee", d0 + 9.1 * H + 11 * m), null);
+  assert.equal(recentRepeat(evs, "acc_wee", d0 + 9.1 * H), null);
+});
+test("repeat: nap and woke up count as the same button", () =>
+  assert.equal(recentRepeat([ev("sleep", 9, { id: "s" })], "wake", d0 + 9.05 * H)?.id, "s"));
+test("repeat: treats only when someone else logged one", () => {
+  const evs = [ev("treat", 9, { by: "Alex" })];
+  assert.equal(recentRepeat(evs, "treat", d0 + 9.05 * H, "Alex"), null);
+  assert.ok(recentRepeat(evs, "treat", d0 + 9.05 * H, "Sam"));
 });
