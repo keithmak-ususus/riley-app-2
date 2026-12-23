@@ -146,6 +146,8 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; white-space
 .chip b { font-variant-numeric: tabular-nums; }
 .list { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .list:empty { display: none; }
+.every { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 15px; }
+.every select { flex: 1; min-width: 130px; min-height: 44px; } .every input { width: 84px; min-height: 44px; }
 .phead { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 12px; }
 .pline { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); min-height: 60px; }
 .pline:first-of-type { border-top: 0; }
@@ -763,11 +765,9 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <div class="field" style="margin:0"><label for="sWalks">Walks start from (ask your vet)</label><input id="sWalks" type="date"></div>
       </div>
       </div></details>
-      <details class="fold"><summary>Treatments (days between doses)</summary><div class="foldbody">
-      <div class="two form" style="margin:0 0 12px">
-        <div class="field" style="margin:0"><label for="sWorm">Worming</label><input id="sWorm" type="number" min="7" max="180"></div>
-        <div class="field" style="margin:0"><label for="sFlea">Flea &amp; tick</label><input id="sFlea" type="number" min="7" max="180"></div>
-      </div>
+      <details class="fold"><summary>Flea &amp; tick (days between doses)</summary><div class="foldbody">
+      <div class="field"><label for="sFlea">Days</label><input id="sFlea" type="number" min="7" max="180"></div>
+      <p class="muted" style="margin:0 4px 12px;font-size:14px">Worming is set on the Health tab.</p>
       </div></details>
       <details class="fold"><summary>Sitter guide details</summary><div class="foldbody">
       <p class="muted" style="margin:0 4px 10px;font-size:14px">Shown on the sitter guide. Blank is left out.</p>
@@ -977,6 +977,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=efc060a6"></script>
+<script type="module" src="app.js?v=9371b66f"></script>
 </body>
 </html>

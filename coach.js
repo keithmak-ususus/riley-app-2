@@ -137,7 +137,8 @@ export function coach(c) {
     }
   }
   const wormRec = weeks < 12 ? 14 : weeks < 26 ? 30 : null;
-  if (wormRec && (c.intervals?.worming || 14) !== wormRec)
+  const wormGap = c.intervals?.worming || 14, wormOk = wormRec === 30 ? wormGap >= 28 && wormGap <= 31 : wormGap === wormRec;   // 4 weeks counts as monthly
+  if (wormRec && !wormOk)
     add({ id: `health-worm-gap-${wormRec}`, area: "health", level: "soon", title: `Worming: ${wormRec === 14 ? "every 2 weeks" : "now monthly"}`,
       body: "Typical puppy schedule: every 2 weeks until 12 weeks, then monthly until 6 months. Follow your vet and the product label.",
       source: SOURCES.worm, action: { label: `Every ${wormRec} days`, patch: { intervals: { ...c.intervals, worming: wormRec } } } });
