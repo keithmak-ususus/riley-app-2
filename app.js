@@ -1,14 +1,14 @@
-import { openStore, DEMO } from "./store.js?v=efc060a6";
-import { defaults, vapidKey } from "./config.js?v=efc060a6";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=efc060a6";
-import { countsIn, duration, diaryBlocks } from "./day.js?v=efc060a6";
-import { pooDiary } from "./poo.js?v=efc060a6";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=efc060a6";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=efc060a6";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=efc060a6";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=efc060a6";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=efc060a6";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=efc060a6";
+import { openStore, DEMO } from "./store.js?v=9371b66f";
+import { defaults, vapidKey } from "./config.js?v=9371b66f";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=9371b66f";
+import { countsIn, duration, diaryBlocks } from "./day.js?v=9371b66f";
+import { pooDiary } from "./poo.js?v=9371b66f";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=9371b66f";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=9371b66f";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=9371b66f";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=9371b66f";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=9371b66f";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=9371b66f";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -1145,6 +1145,24 @@ function renderUpcoming() {
   }
 }
 
+// How often to worm: presets, or a number of days. Saved as settings/main.intervals.worming (days), so due dates and reminders follow.
+const WORM_EVERY = [[14, "2 weeks"], [28, "4 weeks"], [91, "3 months"]];
+let wormCustom = false;   // "Custom" has just been picked, so show the box even if the days match a preset
+function everyPicker(gap) {
+  const custom = wormCustom || !WORM_EVERY.some(([d]) => d === +gap);
+  return `<div class="every"><label for="wormEvery">Every</label><select id="wormEvery">${WORM_EVERY.map(([d, t]) => `<option value="${d}"${!custom && d === +gap ? " selected" : ""}>${t}</option>`).join("")}<option value="custom"${custom ? " selected" : ""}>Custom</option></select>
+    ${custom ? `<input id="wormDays" type="number" inputmode="numeric" min="7" max="180" value="${esc(gap)}" aria-label="Days between worming doses"> days` : ""}</div>
+    <p class="muted" style="font-size:14px;margin:6px 0 0">Ask your vet how often is right.</p>`;
+}
+function wireEvery(card, gap) {
+  const save = async (d) => { await store.setDoc("settings", "main", { intervals: { worming: d } }); toast(`Worming every ${WORM_EVERY.find(([x]) => x === d)?.[1] || `${d} days`}`); };
+  card.querySelector("#wormEvery").onchange = (e) => {
+    wormCustom = e.target.value === "custom";
+    if (wormCustom) { renderHealth(); $("#wormDays").focus(); } else save(+e.target.value);
+  };
+  const days = card.querySelector("#wormDays");
+  if (days) days.onchange = () => { const d = Math.round(+days.value); if (d >= 7 && d <= 180) { wormCustom = false; save(d); } else { days.value = gap; toast("Choose 7 to 180 days"); } };
+}
 function renderHealth() {
   if (!store) return;
   renderUpcoming();
@@ -1158,13 +1176,15 @@ function renderHealth() {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <h3>${TREAT[kind]}</h3>${due ? dueTag(daysUntil(due)) || `<span class="tag ok">Next ${fmtDay(due)}</span>` : `<span class="tag soon">Not logged</span>`}
       </div>
-      <div class="muted" style="font-size:14px">${l ? `Last: ${fmtDay(l.at)}${l.product ? " · " + esc(l.product) : ""} · ${esc(l.by || "")}` : "Ask the breeder when he was last treated, and log it here."} · every ${gap} days</div>
+      <div class="muted" style="font-size:14px">${l ? `Last: ${fmtDay(l.at)}${l.product ? " · " + esc(l.product) : ""} · ${esc(l.by || "")}` : "Ask the breeder when he was last treated, and log it here."}${kind === "flea" ? ` · every ${gap} days` : ""}</div>
+      ${kind === "worming" ? everyPicker(gap) : ""}
       <div class="form"><div class="three">
         <input type="date" class="t-date" aria-label="Date given" value="${dayKey(Date.now())}">
         <input class="t-prod" placeholder="Product" value="${esc(l?.product || "")}">
         <button class="btn small t-log">Log</button>
       </div></div>
       <div class="hist">${history.map((t) => `<span>${fmtDay(t.at)}${t.product ? " · " + esc(t.product) : ""} ${t.by ? "· " + esc(t.by) : ""}</span>`).join("")}</div>`;
+    if (kind === "worming") wireEvery(card, gap);
     card.querySelector(".t-log").onclick = () => {
       const d = card.querySelector(".t-date").value; if (!d) return;
       const at = d === dayKey(Date.now()) ? Date.now() : new Date(d + "T12:00").getTime();
@@ -1621,7 +1641,7 @@ function fillSettings() {
   $("#sSize").value = shared.adultSize || "medium";
   $("#sMeals").value = shared.mealsPerDay; $("#sGrams").value = shared.dailyGrams || "";
   $("#sInt").value = shared.weeIntervalMin; $("#sBed").value = shared.bedtime || "22:00"; $("#sWake").value = shared.wakeTime || "06:30"; $("#sWalks").value = shared.walksFrom || "";
-  $("#sWorm").value = shared.intervals.worming; $("#sFlea").value = shared.intervals.flea;
+  $("#sFlea").value = shared.intervals.flea;
   const ph = shared.ownerPhones || [];
   $("#sFood").value = shared.foodBrand || ""; $("#sMealTimes").value = shared.mealTimes || "";
  
@@ -1642,7 +1662,7 @@ $("#sSave").onclick = async () => {
     members: newMembers, dogName: $("#sDog").value.trim() || "Riley", birthDate: $("#sDob").value, arrivalDate: $("#sArr").value,
     adultSize: $("#sSize").value, mealsPerDay: clamp($("#sMeals").value, 1, 6, 4), dailyGrams: grams,
     weeIntervalMin: clamp($("#sInt").value, 15, 480, 60), bedtime: $("#sBed").value || "22:00", wakeTime: $("#sWake").value || "06:30", walksFrom: $("#sWalks").value || "",
-    intervals: { worming: clamp($("#sWorm").value, 7, 180, 14), flea: clamp($("#sFlea").value, 7, 180, 30) },
+    intervals: { flea: clamp($("#sFlea").value, 7, 180, 30) },
     foodBrand: $("#sFood").value.trim(), mealTimes: $("#sMealTimes").value.trim(),
     ownerPhones: [$("#sPh1").value.trim(), $("#sPh2").value.trim()],
     crateNotes: $("#sCrate").value.trim(), quirks: $("#sQuirks").value.trim(),
