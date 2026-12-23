@@ -1,14 +1,14 @@
-import { openStore, DEMO } from "./store.js?v=9371b66f";
-import { defaults, vapidKey } from "./config.js?v=9371b66f";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=9371b66f";
-import { countsIn, duration, diaryBlocks } from "./day.js?v=9371b66f";
-import { pooDiary } from "./poo.js?v=9371b66f";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=9371b66f";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=9371b66f";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=9371b66f";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=9371b66f";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=9371b66f";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=9371b66f";
+import { openStore, DEMO } from "./store.js?v=53ff5ca2";
+import { defaults, vapidKey } from "./config.js?v=53ff5ca2";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=53ff5ca2";
+import { countsIn, duration, diaryBlocks } from "./day.js?v=53ff5ca2";
+import { pooDiary } from "./poo.js?v=53ff5ca2";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=53ff5ca2";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=53ff5ca2";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=53ff5ca2";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=53ff5ca2";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=53ff5ca2";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=53ff5ca2";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -1006,17 +1006,18 @@ function renderDiary() {
   const rows = diaryStop ? diaryOld : events;
   root.innerHTML = "";
   if (!Array.isArray(rows)) { root.innerHTML = `<div class="empty">${rows === "error" ? "Couldn't load this day. Check your signal and try again." : "Loading…"}</div>`; return; }
-  const blocks = diaryBlocks({ events: rows, from, to: isToday ? Date.now() + 1 : end, mealsPerDay: Math.max(1, +shared.mealsPerDay || 4) });
+  const blocks = diaryBlocks({ events: rows, from, to: isToday ? Date.now() + 1 : end });
   if (!blocks.some((b) => b.items.length)) { root.innerHTML = `<div class="empty">${isToday ? "Nothing logged yet today" : "Nothing logged on this day"}</div>`; return; }
   for (const b of blocks) {
-    const c = b.counts, el = document.createElement("details"); el.className = "meal" + (b.meal ? "" : " early"); el.open = diaryOpen.has(b.id);
+    const c = b.counts, el = document.createElement(isToday ? "section" : "details"); el.className = "meal" + (b.meal ? "" : " early");   // today is always open; past days fold
     const inside = (n) => (n ? ` (${n} indoors)` : "");
     const line = [c.wee && `${c.wee} wee${inside(c.weeIn)}`, c.poo && `${c.poo} poo${inside(c.pooIn)}`, c.sleepMs >= MIN && `${duration(c.sleepMs)} asleep`,
       c.play && `${c.play} play`, c.walk && `${c.walk} walk${c.walk > 1 ? "s" : ""}`, c.treatGrams && `${c.treatGrams} g treats`].filter(Boolean).join(" · ");
-    el.innerHTML = `<summary><div class="mhead">${esc(b.title)}${b.meal ? `<span>${hm(b.meal.at)}${b.meal.grams ? ` · ${b.meal.grams} g` : ""}</span>` : ""}</div>
-      <div class="mcount">${line || "Nothing else logged"}</div></summary>`;
+    const tag = isToday ? "div" : "summary";
+    el.innerHTML = `<${tag}><div class="mhead">${esc(b.title)}${b.meal ? `<span>${hm(b.meal.at)}${b.meal.grams ? ` · ${b.meal.grams} g` : ""}</span>` : ""}</div>
+      <div class="mcount">${line || "Nothing else logged"}</div></${tag}>`;
     b.items.forEach((e) => el.append(eventRow(e)));
-    el.ontoggle = () => (el.open ? diaryOpen.add(b.id) : diaryOpen.delete(b.id));
+    if (!isToday) { el.open = diaryOpen.has(b.id); el.ontoggle = () => (el.open ? diaryOpen.add(b.id) : diaryOpen.delete(b.id)); }
     root.append(el);
   }
 }
