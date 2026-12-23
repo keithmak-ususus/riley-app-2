@@ -1,13 +1,13 @@
-import { openStore, DEMO } from "./store.js?v=acc98ac7";
-import { defaults, vapidKey } from "./config.js?v=acc98ac7";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=acc98ac7";
-import { pooDiary } from "./poo.js?v=acc98ac7";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=acc98ac7";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=acc98ac7";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=acc98ac7";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=acc98ac7";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=acc98ac7";
-import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=acc98ac7";
+import { openStore, DEMO } from "./store.js?v=4d5174c2";
+import { defaults, vapidKey } from "./config.js?v=4d5174c2";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=4d5174c2";
+import { pooDiary } from "./poo.js?v=4d5174c2";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=4d5174c2";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=4d5174c2";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=4d5174c2";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=4d5174c2";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=4d5174c2";
+import { nextTrip as planTrip, OUT_TYPES, AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=4d5174c2";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -708,23 +708,12 @@ function tipCard(s, compact = false) {
 }
 const dismiss = (id, days) => store.setDoc("settings", "main", { dismissed: { [id]: Date.now() + days * DAY } });
 
-let coachOpen = false;  // Health shows one tip; the rest are one tap away
+// Training tips show on Train and the top tip on the console. Health has no tips (issue #83).
 function renderCoach() {
-  const all = suggestions();
-  const todayList = all.filter((s) => s.area !== "training"), trainList = all.filter((s) => s.area === "training");
-  const ct = $("#coachToday"); ct.innerHTML = "";
-  (coachOpen ? todayList : todayList.slice(0, 1)).forEach((s) => ct.append(tipCard(s)));
-  if (todayList.length > 1) {
-    const more = document.createElement("button"); more.className = "btn ghost more";
-    more.textContent = coachOpen ? "Show fewer" : `+${todayList.length - 1} more suggestion${todayList.length > 2 ? "s" : ""}`;
-    more.onclick = () => { coachOpen = !coachOpen; renderCoach(); };
-    ct.append(more);
-  }
-  $("#coachTodayWrap").classList.toggle("hidden", !todayList.length);
+  const all = suggestions(), trainList = all.filter((s) => s.area === "training");
   const tr = $("#coachTrain"); tr.innerHTML = "";
   trainList.forEach((s) => tr.append(tipCard(s)));
   const dot = (tab, on) => document.querySelector(`nav.tabs [data-tab="${tab}"]`).classList.toggle("dot", on);
-  dot("health", todayList.some((s) => s.level === "do"));
   dot("train", trainList.some((s) => s.level === "do"));
   const top = all.find((s) => s.level === "do" && s.area !== "prep") || all.find((s) => s.level === "soon");
   const tip = $("#consoleTip"); tip.innerHTML = "";
