@@ -6,7 +6,7 @@ Riley: male, born 19 Oct 2026, arrives 19 Dec 2026 (about 8 weeks 5 days old).
 
 ## 1. Toilet training (implemented)
 
-**When to take him out**. These rules are in the app's trip planner, `nextTrip()` in `index.html`.
+**When to take him out**. These rules are in the app's trip planner, `nextTrip()` in `planner.js`. They drive the phone reminders. The Log screen no longer shows the next trip time (the owners' choice); the Day view still lists trips. **Trainer to confirm.**
 | Trigger | App rule |
 |---|---|
 | Every hour while awake (household rule) | `weeIntervalMin` = 60 |

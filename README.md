@@ -4,7 +4,7 @@ A shared puppy log for the household. The iPad shows a live console, and the pho
 
 **Features**
 - **One-tap logging** (wee, poo, nothing, accident, meal, nap, play, excited, walk), with who logged it. Each person has a colour badge, the iPad asks "Keith or …?", and there's undo.
-- **Next trip out:** follows Riley's puppy plan (`GUIDELINES.md`). Every hour while awake, straight after waking or an accident, after eating, play or excitement, and last thing at night. "Nothing" retries in 15 min. The cue routine shows when a trip is due.
+- **Today at a glance:** wees, poos, sleep and meals so far today. Trip timing follows Riley's puppy plan (`GUIDELINES.md`) in the Day view and phone reminders.
 - **Food in grams:** set the daily allowance from the bag. Each meal logs its portion (tap to adjust), with today vs target and a 7-day chart.
 - **Ticks, fleas & worms:** last dose (date, product, who), next due, and overdue flags. Back-dating the breeder's last dose is supported.
 - **Coach:** suggestions with sources. When to cut meals (Blue Cross / Royal Kennel Club), when to stretch or shorten toilet trips (from your log), weighing and food updates, worming gaps by age, socialisation window countdown, fear period, name-reflex levels and crate progress (Kate's plan).

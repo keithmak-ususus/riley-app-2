@@ -206,7 +206,7 @@ The **console** (iPad landscape, 1180×820) is one screen with **no page scroll*
 
 **One home per fact (declutter, #48 and the second pass).** Each screen has one job:
 - **Header:** the name and age only (no countdown to arrival). The demo banner lives at the top of Settings.
-- **Log:** two tiles, **Next trip out** and **Meals today** (with grams). The banner above them appears only when something needs doing. Time since the last poo is the Poo diary's job (#46), and the Nap button says whether he is asleep.
+- **Log:** four compact tiles, two by two: **Wee**, **Poo**, **Sleep** (since midnight) and **Meals today** (with grams). There is no next-trip time: the owners never used it, because his wake-up time varies. All log buttons stay visible without scrolling at 390×844. The banner above them appears only when something needs doing. Time since the last poo is the Poo diary's job (#46), and the Nap button says whether he is asleep.
 - **Today:** the timeline and nothing else. No counts or per-person chips (the timeline already shows each entry and who logged it).
 - **Health:** Coming up, the **Poo diary** (a 7-day pattern line, gentle "ask your vet" flags, then every poo by day with its shape, colour and note; tap to edit; three days shown, the rest behind one button) and the treatments list stay visible. **Weight**, **Add a reminder** and **Done** are folded rows (tap to open). There is no Food card: grams are on the Meals tile and in the meal sheet.
 - **Train:** the training log, then Socialisation with every group closed (the "n of m" counts are the summary).
@@ -242,7 +242,7 @@ One set of hand-drawn inline SVG line icons (`<symbol id="i-…">` sprite at the
 - **Behaviour:** a line icon and a 15–16px label; pressed state scales to 96%. Long-press (about 0.5s) opens the "When?" sheet; a tap logs "now".
 
 ### Tile
-- **Style:** a bordered card (`--card`, 1px `--line`, `--radius`), 12px 14px padding. A quiet 14px label, a 32px Display figure (42px on the console), a muted sub-line.
+- **Style:** a bordered card (`--card`, 1px `--line`, `--radius`), 12px 14px padding. A quiet 14px label, a 28px Display figure (38px on the console, 46px in display mode), a muted sub-line.
 - **States:** `warn` and `alert` swap to the tinted status background and colour the figure.
 
 ### Nudge (the next-action banner)
