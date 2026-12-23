@@ -1,15 +1,15 @@
-import { openStore, DEMO } from "./store.js?v=c67909ac";
-import { defaults, vapidKey } from "./config.js?v=c67909ac";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=c67909ac";
-import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=c67909ac";
-import { pooDiary } from "./poo.js?v=c67909ac";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=c67909ac";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=c67909ac";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=c67909ac";
-import { claudeSummary, shareFrom } from "./share.js?v=c67909ac";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=c67909ac";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=c67909ac";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=c67909ac";
+import { openStore, DEMO } from "./store.js?v=ec00a485";
+import { defaults, vapidKey } from "./config.js?v=ec00a485";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=ec00a485";
+import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=ec00a485";
+import { pooDiary } from "./poo.js?v=ec00a485";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=ec00a485";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=ec00a485";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=ec00a485";
+import { claudeSummary, shareFrom } from "./share.js?v=ec00a485";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=ec00a485";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=ec00a485";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=ec00a485";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -1026,6 +1026,11 @@ function renderDiary() {
   if (!Array.isArray(rows)) { root.innerHTML = `<div class="empty">${rows === "error" ? "Couldn't load this day. Check your signal and try again." : "Loading…"}</div>`; return; }
   const blocks = diaryBlocks({ events: rows, from, to: isToday ? Date.now() + 1 : end });
   if (!blocks.some((b) => b.items.length)) { root.innerHTML = `<div class="empty">${isToday ? "Nothing logged yet today" : "Nothing logged on this day"}</div>`; return; }
+  if (!isToday) {   // the whole day at a glance, midnight to midnight; today's is on Log
+    const c = countsIn(rows, from, end), where = (n, indoors) => (!n ? "None logged" : indoors ? `${indoors} indoors` : "All outside");
+    root.innerHTML = `<div class="tiles daysum" role="group" aria-label="Whole day">${[["Wee", c.wee, where(c.wee, c.weeIn)], ["Poo", c.poo, where(c.poo, c.pooIn)],
+      ["Sleep", duration(c.sleepMs), "In 24 hours"]].map(([l, big, sub]) => `<div class="tile"><div class="label">${l}</div><div class="big">${big}</div><div class="sub">${sub}</div></div>`).join("")}</div>`;
+  }
   for (const b of blocks) {
     const c = b.counts, el = document.createElement(isToday ? "section" : "details"); el.className = "meal" + (b.meal ? "" : " early");   // today is always open; past days fold
     const inside = (n) => (n ? ` (${n} indoors)` : "");
