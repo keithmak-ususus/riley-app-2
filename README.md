@@ -1,6 +1,6 @@
 # Riley
 
-A shared puppy log for the household. The iPad shows a live console, and the phones log with one tap. It's free to run on GitHub Pages and Firebase.
+A shared puppy log for the household. The iPad shows a live console, and the phones log with two taps (what, then when). It's free to run on GitHub Pages and Firebase.
 
 **Features**
 - **One-tap logging** (wee, poo, nothing, accident, meal, nap, play, excited, walk), with who logged it. Each person has a colour badge, the iPad asks "Keith or …?", and there's undo.

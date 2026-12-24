@@ -356,8 +356,6 @@ label.filebtn { display: flex; align-items: center; justify-content: center; min
 .pickrow button { background: var(--card); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 0 14px; min-height: 44px; font-weight: 500; }
 .pickrow button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
 .editErr { color: var(--alert); font-size: 14px; margin: 0 0 10px; }
-.earlier { margin-left: auto; font-weight: 600; color: var(--accent-text); }
-.group-label.has-hint { display: flex; align-items: center; }
 .act { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .modal .people { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 10px; }
 .modal .people button { border-radius: var(--radius); padding: 22px 10px; color: var(--on-media); font-size: 20px; font-weight: 700; }
@@ -554,7 +552,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <div class="tile tap" id="tMeal" role="button" tabindex="0" aria-label="Food today – tap for grams left and settings"><div class="label">Meals today</div><div class="big">–</div><div class="meals"></div><div class="sub"></div></div>
       </div>
       <div id="actions">
-        <div class="group-label has-hint">Outside<span class="earlier" id="earlierHint">Hold a button to log earlier</span></div>
+        <div class="group-label">Outside</div>
         <div class="actions out">
           <button class="act primary" data-type="wee"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></span>Wee</button>
           <button class="act primary" data-type="poo"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-mound"/></svg></span>Poo</button>
@@ -1006,6 +1004,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=ee6953bb"></script>
+<script type="module" src="app.js?v=d935f032"></script>
 </body>
 </html>

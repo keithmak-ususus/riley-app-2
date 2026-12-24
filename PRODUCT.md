@@ -7,7 +7,7 @@
 web
 
 ## Users
-- **Two owners** (the household's two members). They log with one tap on Pixel phones, often one-handed, in the garden, at 6am or late at night, tired. Each has a colour and a `by` stamp on every entry.
+- **Two owners** (the household's two members). They log with two taps (what, then when) on Pixel phones, often one-handed, in the garden, at 6am or late at night, tired. Each has a colour and a `by` stamp on every entry.
 - **A wall-mounted iPad Air console** in the kitchen, shared by both owners, read at a glance from across the room. It asks "who's logging?" because it has no single owner. It dims from 22:00 to 06:00.
 - **Occasional sitters** (planned, issue #2): they need Riley's routine on one screen and must be able to log, but must not change settings or see health history.
 - **Family or visitors** (confirmed, details not yet known): may glance at the iPad or log occasionally. How much access they get is undecided.
@@ -21,7 +21,7 @@ Built around one trainer's specific puppy plan (`GUIDELINES.md`) and one househo
 ## Operating Context
 - Hosted on GitHub Pages as an installable web app; live sync through Firebase Firestore on the free Spark plan; a localStorage demo mode must keep working.
 - Two views: phone (under 700px, tab bar) and console (iPad landscape 1180×820, one screen, **no page scroll**). There is a dark theme and a console night mode.
-- Logging must stay one tap on phones. Used one-handed, outdoors, in poor light, with little attention to spare.
+- Logging must stay two taps on phones: what, then when it happened. Used one-handed, outdoors, in poor light, with little attention to spare.
 - Photos are stored in Firestore (no Cloud Storage on the Spark plan).
 
 ## Capabilities and Constraints
@@ -44,7 +44,7 @@ Built around one trainer's specific puppy plan (`GUIDELINES.md`) and one househo
 - No user research, testimonials or usage data exist yet, because the puppy hasn't arrived. Do not invent any.
 
 ## Product Principles
-1. **One tap, no thinking.** The common action takes one tap, with big targets and no clever-but-slow interactions.
+1. **Two taps, no thinking.** The common action is what, then when, with big targets and no clever-but-slow interactions.
 2. **Calm, never scolding.** The tone is neutral and kind, and every message is about the plan, never about blame.
 3. **Readable at a glance, at 6am.** High contrast, calm colours, a clear single next action, and numbers large enough for across the kitchen.
 4. **Two people, one truth.** Everything is attributed and in sync, so nobody has to ask the other.

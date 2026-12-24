@@ -143,7 +143,7 @@ The app is a warm, well-lit household noticeboard. It is pinned to the kitchen w
 
 **Key Characteristics:**
 - One next action is always the loudest thing on the screen.
-- Big, tactile targets (92px on the main log buttons); one tap to log.
+- Big, tactile targets (92px on the main log buttons); two taps to log (what, then when).
 - Neutral zinc surfaces and one near-black primary; status colours are soft tinted backgrounds, not alarms.
 - The two household members are always identifiable by their fixed colours and initials.
 - Three environments, one system: light, dark, and the iPad console's night mode (22:00–06:00).
@@ -210,7 +210,7 @@ The **console** (iPad landscape, 1180×820) is one screen with **no page scroll*
 - **Diary (phone):** the day grouped around its meals. One card per meal (Meal 1, Meal 2…, time, grams) with one muted line of counts for everything up to the next meal, then the individual entries. Today is always open; on past days the cards start folded and a tap opens them, and three tiles above them give the whole day: Wee, Poo, Sleep. Arrows step through previous days; the tab always opens on today. The console keeps the plain list of today's entries.
 - **Health:** Coming up, the **Poo diary** (a 7-day pattern line, gentle "ask your vet" flags, then every poo by day with its shape, colour and note; tap to edit; three days shown, the rest behind one button) and the treatments list stay visible. **Weight**, **Add a reminder** and **Done** are folded rows (tap to open). There is no Food card: grams are on the Meals tile and in the meal sheet.
 - **Train:** the training log, then Socialisation with every group closed (the "n of m" counts are the summary).
-- **Double log question:** when the same thing was logged within 10 minutes, a small dialog says who logged it and when. "Don't log" is the filled button, "Log it again" the outlined one. Otherwise logging stays one tap.
+- **Double log question:** when the same thing was logged within 10 minutes, a small dialog says who logged it and when. "Don't log" is the filled button, "Log it again" the outlined one. Otherwise it isn't shown.
 - **Profile:** opened by tapping the photo or name in the header (a › after the age hints at it). One card each for the dog, vet, emergency vet, vet plan, insurance and microchip; each line is a small label over the value, with Call or Copy beside it. Edit turns the page into a form. Not shown to sitters. **Share with Claude** sits under the first card and opens a sheet with the exact text, then Copy and Share.
 - **Settings:** folded sections (This device, Household, Reminders, Sitters, Puppy, Food, Toilet, Flea & tick, Sitter guide details), then Save. A fold is a bordered card with a 48px header and a +/– mark.
 - **Console:** unchanged layout.
@@ -295,7 +295,7 @@ One set of hand-drawn inline SVG line icons (`<symbol id="i-…">` sprite at the
 - **Don't** put raw colour values outside `:root`.
 - **Don't** add shadows, card fills, glow, emoji or coloured side borders.
 - **Don't** use "bad", "naughty" or "no!" anywhere, or any language that scolds the puppy.
-- **Don't** hide the primary action behind a menu or a multi-step flow. Logging stays one tap.
+- **Don't** hide the primary action behind a menu or a multi-step flow. Logging is the button, then "when?" with "Just now" first, and nothing more.
 
 ### Contrast status
 Re-measured after the restyle (#55): every text pair is at least 4.5:1 in light, dark and night (ink 11.7–19.9; muted 4.8, 7.8 and 5.2 on the page; status text on its tint 4.7–7.1; navigation 4.8–7.8; primary fill and its text 7.8–17). The Log/Day segment uses ink text on its subtle track (muted would be 4.4:1). Re-measure after any colour change.
