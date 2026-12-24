@@ -1,6 +1,6 @@
 # CLAUDE.md – Riley app
 
-A household puppy log for Riley. The iPad runs it as a wall console, and two phones log with one tap. It's hosted on GitHub Pages, with live sync through Firebase Firestore (free Spark plan).
+A household puppy log for Riley. The iPad runs it as a wall console, and two phones log with two taps (what, then when). It's hosted on GitHub Pages, with live sync through Firebase Firestore (free Spark plan).
 
 ## Read first
 - **`GUIDELINES.md` is the source of truth for behaviour.** It comes from Riley's trainer. Toilet-trip timing, on-screen cues ("Outside", "Busy busy", "Good") and accident wording must follow it. If a request conflicts with it, say so in the PR description instead of silently changing the behaviour.
@@ -48,7 +48,7 @@ There are exactly two household `members` (owners), plus any number of time-limi
 ## Two views – always check both
 - **Phone** (< 700px or set in Settings): tab bar with Log, Diary (section id `today`), Train, Health and Photos. Settings opens from the ⚙️ button, and **Profile** (weight, vet, vet plan, insurance, microchip; `PROFILE` in `app.js`) from the photo or name in the header. Vet and microchip are edited there, not in Settings.
 - **Console** (`body.console`, iPad landscape 1180×820): one screen with Log, Today, Coming up and the top coach tip. It has **no page scroll**, so check that `document.documentElement.scrollHeight <= innerHeight`. It dims from 22:00 to 06:00. **Display mode** (`body.console.display`, toggled by the Display/Log pill in the console header, remembered in `riley:display`) hides the log buttons and shows a photo carousel under the status tiles; it must also have no page scroll. On the console, Settings, Profile and the sitter guide open as overlays (`Done` closes), never by switching to phone view.
-- Touch targets must be at least 44px. Logging must stay one tap on phones.
+- Touch targets must be at least 44px. Logging is two taps: the button, then when it happened (`askWhen`, "Just now" first). The owners chose this because they can rarely log at the moment; don't add steps beyond it.
 
 ## Conventions
 - British English and en-GB dates. Use the dog's name from settings, never hardcode "Riley" in logic.

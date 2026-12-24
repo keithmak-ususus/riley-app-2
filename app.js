@@ -1,15 +1,15 @@
-import { openStore, DEMO } from "./store.js?v=ee6953bb";
-import { defaults, vapidKey } from "./config.js?v=ee6953bb";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=ee6953bb";
-import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=ee6953bb";
-import { pooDiary } from "./poo.js?v=ee6953bb";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=ee6953bb";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=ee6953bb";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=ee6953bb";
-import { claudeSummary, shareFrom } from "./share.js?v=ee6953bb";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=ee6953bb";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=ee6953bb";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=ee6953bb";
+import { openStore, DEMO } from "./store.js?v=d935f032";
+import { defaults, vapidKey } from "./config.js?v=d935f032";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=d935f032";
+import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=d935f032";
+import { pooDiary } from "./poo.js?v=d935f032";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=d935f032";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=d935f032";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=d935f032";
+import { claudeSummary, shareFrom } from "./share.js?v=d935f032";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=d935f032";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=d935f032";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=d935f032";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -545,11 +545,8 @@ async function log(type, at = Date.now(), grams, checked = false) {
   else toast(`${LABEL[type]} logged${when}`, [undo]);
 }
 
-// ---------- log something that happened earlier ----------
+// ---------- when did it happen? ----------
 // Events older than the 10-day window the app loads would vanish, so stop a little short of it.
-const earlierUsed = () => ls.get("riley:usedEarlier", "") === "1";
-function showEarlierHint() { $("#earlierHint").classList.toggle("hidden", earlierUsed()); }
-showEarlierHint();
 
 // "HH:MM" → today at that time; if that's still ahead of us, it must have been yesterday.
 function timeToday(v) {
@@ -564,9 +561,10 @@ function askWhen(title) {
     const modal = $("#whenModal"), pick = $("#whenPick"), time = $("#whenTime");
     $("#whenTitle").textContent = title;
     pick.classList.add("hidden");
-    const finish = (v) => { modal.classList.add("hidden"); if (v !== null) { ls.set("riley:usedEarlier", "1"); showEarlierHint(); } resolve(v); };
+    const finish = (v) => { modal.classList.add("hidden"); resolve(v); };
+    const opened = Date.now();   // a double tap on the log button must not land on a time in the sheet
     $("#whenGrid").onclick = (e) => {
-      const b = e.target.closest("button"); if (!b) return;
+      const b = e.target.closest("button"); if (!b || Date.now() - opened < 350) return;
       if (b.dataset.min === "pick") { time.value = hm(Date.now()); pick.classList.remove("hidden"); time.focus(); return; }
       finish(Date.now() - +b.dataset.min * MIN);
     };
@@ -622,38 +620,10 @@ function editEntry(ev) {
   modal.classList.remove("hidden");
 }
 
-// Long-press (≈0.5 s) runs `onHold` instead of the normal tap.
-function holdable(root, onHold) {
-  let timer, fired = false, x0 = 0, y0 = 0;
-  const cancel = () => clearTimeout(timer);
-  root.addEventListener("pointerdown", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    fired = false; x0 = e.clientX; y0 = e.clientY; cancel();
-    timer = setTimeout(() => { fired = true; navigator.vibrate?.(15); onHold(b); }, 500);
-  });
-  root.addEventListener("pointermove", (e) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) cancel(); });
-  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => root.addEventListener(t, cancel));
-  root.addEventListener("contextmenu", (e) => e.preventDefault());
-  // Swallow the click that follows a long press so it doesn't also log "now".
-  root.addEventListener("click", (e) => { if (fired) { fired = false; e.stopPropagation(); e.preventDefault(); } }, true);
-}
-
-let accAt = null;  // time chosen for an accident via long-press on the main Accident button
-$("#actions").onclick = (e) => {
-  const b = e.target.closest(".act"); if (!b) return;
-  const t = b.dataset.type;
-  if (t === "accident") { accAt = null; $("#accSheet").classList.remove("hidden"); return; }
-  if (t === "nap") return log(isAsleep() ? "wake" : "sleep");
-  log(t);
-};
-$("#accSheet").onclick = (e) => {
-  const v = e.target.dataset.acc; if (v === undefined) return;
-  $("#accSheet").classList.add("hidden");
-  const at = accAt ?? Date.now(); accAt = null;
-  if (v) log(v, at);
-};
-holdable($("#actions"), async (b) => {
-  const t = b.dataset.type; if (!t) return;
+// Every log button asks when it happened first (#104): people are rarely free to log at that moment. "Just now" is the first choice.
+let accAt = null;  // the time chosen for an accident, while its sheet asks what happened
+$("#actions").onclick = async (e) => {
+  const t = e.target.closest(".act")?.dataset.type; if (!t) return;
   if (t === "accident") {
     const at = await askWhen("Accident – when?");
     if (at !== null) { accAt = at; $("#accSheet").classList.remove("hidden"); }
@@ -662,12 +632,13 @@ holdable($("#actions"), async (b) => {
   const type = t === "nap" ? (isAsleep() ? "wake" : "sleep") : t;
   const at = await askWhen(`${LABEL[type]} – when?`);
   if (at !== null) log(type, at);
-});
-holdable($("#accSheet"), async (b) => {
-  const v = b.dataset.acc; if (!v) return;
-  const at = await askWhen(`${LABEL[v]} – when?`);
-  if (at !== null) { $("#accSheet").classList.add("hidden"); accAt = null; log(v, at); }
-});
+};
+$("#accSheet").onclick = (e) => {
+  const v = e.target.closest("[data-acc]")?.dataset.acc; if (v === undefined) return;
+  $("#accSheet").classList.add("hidden");
+  const at = accAt ?? Date.now(); accAt = null;
+  if (v) log(v, at);
+};
 
 // =====================================================================
 // Derived state
