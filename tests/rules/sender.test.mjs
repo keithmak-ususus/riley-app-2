@@ -104,6 +104,27 @@ describe("scheduled reminder sender", () => {
     await db.recursiveDelete(base); await seed({ events: [], devices: { yes: { prefs: { photo: true } } }, extra: () => put("photos/2026-12-23", { day: "2026-12-23", thumb: "x" }) });
     fcm = fakeFcm(); await go(fcm, { now: evening }); assert.equal(fcm.sent.length, 0);
   });
+  test("a planned meal goes once to the phones that asked, and not if it is already logged", async () => {
+    const times = { routineTimes: [{ id: "m1", at: "07:00", kind: "meal" }, { id: "m2", at: "10:00", kind: "meal" }] }, first = { type: "meal", at: NOW - 3 * 60 * MIN };
+    const devices = { yes: { prefs: { meal: true, trip: false } }, no: { prefs: { trip: false } } };
+    await seed({ events: [first], settings: times, devices });
+    let fcm = fakeFcm(); await go(fcm);
+    assert.deepEqual(fcm.sent.map((m) => [m.token, m.data.title]), [["tok-yes", "Milo: meal 2 of 2"]]);
+    fcm = fakeFcm(); await go(fcm, { now: NOW + 5 * MIN }); assert.equal(fcm.sent.length, 0);
+    await db.recursiveDelete(base); await seed({ events: [first, { type: "meal", at: NOW - 6 * MIN }], settings: times, devices });
+    fcm = fakeFcm(); await go(fcm); assert.equal(fcm.sent.length, 0);
+  });
+  test("custom meal times are UK time in summer too", async () => {
+    const summer = Date.parse("2027-07-01T09:00:00Z");   // 10:00 BST
+    await seed({ events: [], settings: { routineTimes: [{ id: "m", at: "10:00", kind: "meal" }] }, devices: { a: { prefs: { meal: true } } } });
+    const fcm = fakeFcm(); await go(fcm, { now: summer }); assert.match(fcm.sent[0].data.body, /10:00/);
+  });
+  test("each run is noted on the phone's record, also in quiet hours, but not in a dry run", async () => {
+    const at = async () => (await base.collection("devices").doc("a").get()).data().checkedAt, night = Date.parse("2026-12-23T23:00:00Z");
+    await seed(); await go(fakeFcm(), { dryRun: true }); assert.equal(await at(), undefined);
+    await go(fakeFcm()); assert.equal(await at(), NOW);
+    const s = await go(fakeFcm(), { now: night }); assert.equal(s.quiet, true); assert.equal(await at(), night);
+  });
   test("only the configured household is read, and old sent-records are forgotten", async () => {
     await seed();
     await db.collection("households").doc("riley-other-household").collection("devices").doc("x").set({ token: "tok-other" });

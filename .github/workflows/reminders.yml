@@ -1,8 +1,8 @@
 name: Reminders
 
-# Sends phone reminders (a trip outside is due, treatments, photo of the day) through Firebase Cloud Messaging.
+# Sends phone reminders (a trip outside or a meal is due, treatments, photo of the day) through Firebase Cloud Messaging.
 # Needs two repository secrets (see README, "Reminders"): FIREBASE_SERVICE_ACCOUNT and RILEY_HOUSEHOLD.
-# Without them it does nothing. An outside timer starts this every 15 minutes through workflow_dispatch with dry_run=false
+# Without them it does nothing. An outside timer starts this every 5 minutes through workflow_dispatch with dry_run=false
 # (see README, "Reminders", step 6). The schedule below is only a fallback: GitHub runs it a few times a day at best.
 on:
   schedule:

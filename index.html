@@ -102,6 +102,7 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; white-space
 .tile .label { font-size: 14px; color: var(--muted); font-weight: 500; }
 .tile .big { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tile .sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+#remChecked.late { color: var(--warn); }
 .daysum { grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; margin: 0 0 10px; } .daysum .tile { padding: 10px 11px; } .daysum .big { font-size: 24px; }
 .tile.warn .big { color: var(--warn); }
 .tile.alert .big { color: var(--alert); }
@@ -712,8 +713,10 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         <p class="muted" id="remMsg" style="font-size:14px;margin:0 0 10px"></p>
         <button class="btn" id="remOn" style="width:100%">Turn on reminders</button>
         <div id="remPrefs" class="hidden">
+          <p class="muted hidden" id="remChecked" style="font-size:14px;margin:0 0 10px"></p>
           <div class="timeRow" style="margin:0 0 8px;align-items:center"><span id="remAwayText" style="flex:1"></span><button class="btn ghost" id="remAway"></button></div>
           <label class="check"><input type="checkbox" id="remTrip"> A trip outside is due</label>
+          <label class="check"><input type="checkbox" id="remMeal"> A meal is due (Day view times)</label>
           <label class="check"><input type="checkbox" id="remTreat"> Treatments and appointments</label>
           <label class="check"><input type="checkbox" id="remPhoto"> Photo of the day (from 18:00)</label>
           <label class="check"><input type="checkbox" id="remQuiet"> Quiet hours (no reminders)</label>
@@ -1003,6 +1006,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=ec00a485"></script>
+<script type="module" src="app.js?v=ee6953bb"></script>
 </body>
 </html>

@@ -60,6 +60,22 @@ describe("treatment and appointment reminders", () => {
   });
 });
 
+describe("meal reminders", () => {
+  const meal = (m, done = false) => ({ at: NOW + m * MIN, done }), day = [meal(-180, true), meal(4), meal(240), meal(480)];
+  test("a planned meal is announced from 5 minutes before, with its place in the day", () => {
+    const r = due({ meals: day }); assert.equal(r.length, 1);
+    assert.equal(r[0].key, "meal:2026-12-23:2"); assert.equal(r[0].title, "Milo: meal 2 of 4"); assert.match(r[0].body, /10:04/);
+  });
+  test("not once logged, not too early, and not long after", () => {
+    assert.deepEqual(due({ meals: [meal(0, true)] }), []); assert.deepEqual(due({ meals: [meal(10)] }), []); assert.deepEqual(due({ meals: [meal(-46)] }), []);
+  });
+  test("a plan that shifts keeps the same key, so it is sent once", () => assert.equal(due({ meals: [meal(3)] })[0].key, due({ meals: [meal(-9)] })[0].key));
+  test("off unless a phone asks for it", () => {
+    const send = (prefs) => routeReminders({ reminders: due({ meals: day }), devices: [{ id: "a", token: "t", prefs }], now: NOW }).length;
+    assert.deepEqual([send({}), send({ meal: true }), send({ meal: true, away: { until: NOW + MIN } })], [0, 1, 0]);
+  });
+});
+
 describe("photo nudge", () => {
   test("from 18:00 if no photo yet today, once per day", () => {
     const r = dueReminders({ now: iso("2026-12-23T18:05:00Z"), settings, hasPhotoToday: false });
@@ -76,7 +92,7 @@ describe("routing to devices", () => {
   const route = (reminders, devices, extra = {}) => routeReminders({ reminders, devices, now: NOW, ...extra });
 
   test("defaults: trips and treatments on, photo nudge off, quiet hours 22:00 to 06:00", () => {
-    assert.deepEqual(DEFAULT_PREFS, { trip: true, treatment: true, photo: false, quiet: { on: true, from: "22:00", to: "06:00" } });
+    assert.deepEqual(DEFAULT_PREFS, { trip: true, treatment: true, photo: false, meal: false, quiet: { on: true, from: "22:00", to: "06:00" } });
     assert.deepEqual(route([trip, photo], [dev("a")]).map((m) => m.id), ["trip:1|a"]);
   });
   test("each device chooses what it receives", () => {
