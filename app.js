@@ -1,15 +1,15 @@
-import { openStore, DEMO } from "./store.js?v=d935f032";
-import { defaults, vapidKey } from "./config.js?v=d935f032";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=d935f032";
-import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=d935f032";
-import { pooDiary } from "./poo.js?v=d935f032";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=d935f032";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=d935f032";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=d935f032";
-import { claudeSummary, shareFrom } from "./share.js?v=d935f032";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=d935f032";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=d935f032";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=d935f032";
+import { openStore, DEMO } from "./store.js?v=4c04c67b";
+import { defaults, vapidKey } from "./config.js?v=4c04c67b";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=4c04c67b";
+import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=4c04c67b";
+import { pooDiary } from "./poo.js?v=4c04c67b";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=4c04c67b";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=4c04c67b";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=4c04c67b";
+import { claudeSummary, shareFrom } from "./share.js?v=4c04c67b";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=4c04c67b";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=4c04c67b";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=4c04c67b";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -89,9 +89,11 @@ function signInMessage(e) {
 // list (containing itself), so the existing household is claimed by whoever signs in first.
 async function claimAccess() {
   const user = store.user(); if (!user) return "ok";  // demo mode
+  if (ls.get("riley:access") === `${household}|${user.uid}`) return "ok";   // been in before: open now. The rules still decide, and a refusal shows the sign-in screen
+  const ok = () => { ls.set("riley:access", `${household}|${user.uid}`); return "ok"; };
   const email = (user.email || "").toLowerCase();
   const record = () => ({ role: "owner", name: me || user.displayName || email, email, createdAt: Date.now() });
-  try { if (await store.get("members", user.uid)) return "ok"; } catch {}
+  try { if (await store.get("members", user.uid)) return ok(); } catch {}
   try { await store.setDoc("members", user.uid, record()); return "ok"; } catch {}
   try { await store.setDoc("meta", "owners", { emails: [email] }); } catch { return "denied"; }
   try { await store.setDoc("members", user.uid, record()); return "ok"; } catch { return "denied"; }
@@ -314,11 +316,18 @@ function savePrefs() {
 }
 ["#remTrip", "#remTreat", "#remPhoto", "#remMeal", "#remQuiet", "#remFrom", "#remTo"].forEach((id) => ($(id).onchange = savePrefs));
 
+// Until the log has loaded, the buttons wait: a tap would have nowhere to go, and Nap / Woke up could be the wrong way round.
+let loadTimer;
+function loading(on) {
+  document.body.classList.toggle("loading", on); clearTimeout(loadTimer);
+  if (on) loadTimer = setTimeout(() => { if (!$("#app").classList.contains("hidden")) toast("Weak signal. Still opening the log…", [], 8000); }, 5000);
+}
 async function start() {
+  loading(true);
   if (!inviteId()) $("#app").classList.remove("hidden");
   applyView();
   try { store = store || await openStore(household); }
-  catch (e) { $("#nudge").textContent = "Couldn't connect: " + e.message; $("#nudge").className = "nudge"; return; }
+  catch (e) { clearTimeout(loadTimer); $("#nudge").textContent = "Couldn't connect: " + e.message; $("#nudge").className = "nudge"; return; }
   if (inviteId()) return startSitter();   // opened from a sitter's invite link
   role = "owner"; document.body.classList.remove("sitter");
   if (store.needsSignIn()) return showSignIn();
@@ -334,7 +343,7 @@ function begin() {
   const owner = role === "owner";
   if (owner) { initReminders().catch(console.error); loadOwners(); $("#invFrom").value = dayKey(Date.now()); $("#invTo").value = dayKey(Date.now() + 7 * DAY); }
   const since = liveSince;
-  store.subscribe("events", (rows, err) => { if (rows) { events = rows; render(); } else if (err) (owner ? showSignIn("denied") : showPin({ why: "revoked" })); }, since);
+  store.subscribe("events", (rows, err) => { if (rows) { events = rows; loading(false); render(); } else if (err) (ls.del("riley:access"), owner ? showSignIn("denied") : showPin({ why: "revoked" })); }, since);
   if (owner) {
     store.subscribe("invites", (rows) => { if (rows) { invites = rows; renderSitters(); } });
     store.subscribe("members", (rows) => { if (rows) memberDocs = rows; });
@@ -1728,6 +1737,37 @@ $("#leave").onclick = () => { if (confirm("Leave this household on this device? 
 $("#clock").onclick = () => showTab("settings");
 
 // =====================================================================
+// Opening instantly, and updates (issue #10). sw.js keeps the app's files on the device; a new version waits until it's asked for.
+// =====================================================================
+async function keepOnDevice() {
+  if (!("serviceWorker" in navigator)) return;
+  if (["localhost", "127.0.0.1"].includes(location.hostname) && !ls.get("riley:sw")) return;   // while developing, always use the files on disk
+  const sw = navigator.serviceWorker, bar = $("#updateBar");
+  const kept = (await caches.keys()).some((k) => k.startsWith("riley-shell-"));   // not yet: the worker in charge only shows reminders
+  let had = !!sw.controller && kept, asked = false;
+  const apply = (worker) => { asked = true; worker.postMessage("update"); };
+  const offer = (worker) => { bar.classList.remove("hidden"); bar.onclick = () => (worker.state === "installed" ? apply(worker) : location.reload()); };
+  sw.addEventListener("controllerchange", () => {
+    if (asked) return location.reload();
+    if (had) { bar.classList.remove("hidden"); bar.onclick = () => location.reload(); }   // updated from another tab
+    had = true;
+  });
+  const opened = Date.now(), reg = await sw.register("sw.js", { updateViaCache: "none" });
+  if (reg.waiting && had) {   // downloaded last time: just opened, so nothing is in progress and it can be used now
+    if (Date.now() - opened < 1500 && !document.querySelector(".modal:not(.hidden)")) return apply(reg.waiting);
+    offer(reg.waiting);
+  }
+  reg.addEventListener("updatefound", () => {
+    const w = reg.installing;
+    w?.addEventListener("statechange", () => { if (w.state === "installed" && had) offer(w); });
+  });
+  const check = () => reg.update().catch(() => {});   // no signal: try again later
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+  setInterval(check, 30 * MIN);   // the wall iPad is never closed
+}
+
+// =====================================================================
 // Boot (last, so everything above is defined)
 // =====================================================================
+keepOnDevice().catch(console.error);
 if (household && (me || inviteId())) start(); else showSetup();

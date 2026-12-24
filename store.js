@@ -1,6 +1,6 @@
 // Tiny data layer: Firebase Firestore when configured, otherwise a local demo store.
 // Collections live under households/<code>/<collection>.
-import { firebaseConfig } from "./config.js?v=d935f032";
+import { firebaseConfig } from "./config.js?v=4c04c67b";
 
 export const DEMO = !firebaseConfig.apiKey || firebaseConfig.apiKey === "PASTE_ME";
 
@@ -38,12 +38,16 @@ async function firebaseStore(household) {
       return this.token(vapidKey);
     },
     async token(vapidKey) {
-      const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+      const reg = await navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }); await navigator.serviceWorker.ready;
       const { M, m } = await messaging(); return M.getToken(m, { vapidKey, serviceWorkerRegistration: reg });
     },
     async disable() { try { const { M, m } = await messaging(); await M.deleteToken(m); } catch (e) { console.error(e); } },
     async test(title, body) { const reg = await navigator.serviceWorker.ready; return reg.showNotification(title, { body, tag: "test", icon: "icon-192.png" }); },
   };
+
+  // Firestore saves on the device at once, but its promise waits for the server: with no signal that could be hours.
+  // Wait briefly (so a refusal still shows), then carry on; it syncs by itself later. Access changes always wait for the server.
+  const soon = (name, p) => { p.catch((e) => console.error(e)); return ["members", "invites", "invitePins"].includes(name) ? p : Promise.race([p, new Promise((r) => setTimeout(r, 1200))]); };
 
   return {
     push,
@@ -71,9 +75,9 @@ async function firebaseStore(household) {
       return fs.onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...plain(d.data()) }))),
         (err) => { console.error(err); cb(null, err); });
     },
-    add: async (name, obj) => (await fs.addDoc(col(name), obj)).id,
-    update: (name, id, patch) => fs.updateDoc(fs.doc(col(name), id), patch),
-    remove: (name, id) => fs.deleteDoc(fs.doc(col(name), id)),
+    add: async (name, obj) => { const ref = fs.doc(col(name)); await soon(name, fs.setDoc(ref, obj)); return ref.id; },
+    update: (name, id, patch) => soon(name, fs.updateDoc(fs.doc(col(name), id), patch)),
+    remove: (name, id) => soon(name, fs.deleteDoc(fs.doc(col(name), id))),
     get: async (name, id) => { const s = await fs.getDoc(fs.doc(col(name), id)); return s.exists() ? { id: s.id, ...plain(s.data()) } : null; },
     setDoc: (name, id, obj) => fs.setDoc(fs.doc(col(name), id), obj, { merge: true }),
   };
