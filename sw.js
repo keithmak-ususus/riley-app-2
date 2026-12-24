@@ -5,9 +5,9 @@
 // 2. Show the reminders sent by scripts/reminders (issue #4).
 // SHELL is written by scripts/stamp-version.sh. Don't edit it by hand.
 /* SHELL:START */
-const STAMP = "4c04c67b", VERSION = "33ecf827";
+const STAMP = "4c04c67b", VERSION = "5ef81ff6";
 const SHELL = {
-  "index.html": "65e80cbb947f36b0",
+  "index.html": "ec0073bdc647d32c",
   "app.js": "c8aa7eb76d846749",
   "store.js": "e1dd5083068d24e1",
   "config.js": "ca56e531b39762e6",
