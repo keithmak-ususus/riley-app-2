@@ -92,6 +92,10 @@ header .age { color: var(--muted); font-size: 14px; margin-top: 2px; white-space
   font-weight: 600; font-size: 17px; margin: 8px 0 4px; }
 .nudge.calm { background: none; color: var(--ink); padding: 8px 4px; font-size: 19px; }
 .nudge.warn { background: var(--warn-bg); color: var(--warn); }
+.updatebar { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 48px; margin-top: 10px; padding: 10px 14px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: var(--radius); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+body.console .updatebar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: auto; z-index: 14; }
+body.loading #actions, body.loading #dayList { opacity: .45; pointer-events: none; }
+body.loading .tiles .big, body.loading .tiles .sub, body.loading .tiles .meals { visibility: hidden; }
 .photo-nudge { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; padding: 10px 14px;
   background: none; border: 1px solid var(--line-strong); border-radius: var(--r-ctl-lg); font-weight: 500; text-align: left; }
 .photo-nudge span:last-child { margin-left: auto; color: var(--accent-text); }
@@ -530,6 +534,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
     <button class="iconbtn tab-only" id="gear" title="Settings" aria-label="Settings"><svg class="ic"><use href="#i-sliders"/></svg></button>
   </header>
   <div class="sitterbar hidden" id="sitterBar"></div>
+  <button class="updatebar hidden" id="updateBar"><span>Update available</span><span>Tap to refresh</span></button>
 
   <main>
     <!-- ================= LOG ================= -->
@@ -1004,6 +1009,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=d935f032"></script>
+<script type="module" src="app.js?v=4c04c67b"></script>
 </body>
 </html>
