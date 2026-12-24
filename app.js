@@ -1,15 +1,15 @@
-import { openStore, DEMO } from "./store.js?v=ec00a485";
-import { defaults, vapidKey } from "./config.js?v=ec00a485";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=ec00a485";
-import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=ec00a485";
-import { pooDiary } from "./poo.js?v=ec00a485";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=ec00a485";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=ec00a485";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=ec00a485";
-import { claudeSummary, shareFrom } from "./share.js?v=ec00a485";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=ec00a485";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=ec00a485";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=ec00a485";
+import { openStore, DEMO } from "./store.js?v=ee6953bb";
+import { defaults, vapidKey } from "./config.js?v=ee6953bb";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=ee6953bb";
+import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=ee6953bb";
+import { pooDiary } from "./poo.js?v=ee6953bb";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=ee6953bb";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=ee6953bb";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=ee6953bb";
+import { claudeSummary, shareFrom } from "./share.js?v=ee6953bb";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=ee6953bb";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=ee6953bb";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=ee6953bb";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -208,9 +208,23 @@ $("#invCreate").onclick = async () => {
 };
 
 // =====================================================================
-// Reminders on this device (issue #4). The sender is scripts/reminders/send.mjs, run every 15 minutes by GitHub Actions.
+// Reminders on this device (issue #4). The sender is scripts/reminders/send.mjs, run every 5 minutes by GitHub Actions.
 // =====================================================================
-let remId = ls.get("riley:push", ""), remPrefs = withDefaults();
+// This phone's choices are also kept locally: the sender removes a phone whose token has expired, and re-registering must not reset them.
+const savedPrefs = () => { try { return withDefaults(JSON.parse(ls.get("riley:pushPrefs", "{}"))); } catch { return withDefaults(); } };
+let remId = ls.get("riley:push", ""), remPrefs = savedPrefs(), remChecked = null;   // remChecked: when the sender last looked (undefined = never, null = not known)
+const saveRemPrefs = () => { ls.set("riley:pushPrefs", JSON.stringify(remPrefs)); if (remId) store.setDoc("devices", remId, { prefs: remPrefs, updatedAt: Date.now() }); };
+async function checkReminders() {   // on opening Settings: are reminders still being checked?
+  if (!remId || role !== "owner") return;
+  try { const d = await store.get("devices", remId); remChecked = d ? d.checkedAt : null; } catch { remChecked = null; }
+  renderRemChecked();
+}
+function renderRemChecked() {
+  const el = $("#remChecked"), late = !remChecked || Date.now() - remChecked > 30 * MIN;
+  el.classList.toggle("hidden", remChecked === null ); el.classList.toggle("late", !!remChecked && late);
+  if (remChecked !== null) el.textContent = !late ? `Working. Last checked at ${hm(remChecked)}`
+    : remChecked ? `Reminders may be late. Last checked ${fmtDay(remChecked)} at ${hm(remChecked)}` : "Not checked yet. This can take a few minutes after you turn reminders on.";
+}
 const sha = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 const iosBrowser = () => (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
   && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
@@ -226,7 +240,7 @@ function renderReminders() {
   $("#remMsg").textContent = on ? "Reminders for this phone. Quiet hours use UK time."
     : blocked ? "Notifications are blocked. Allow them in your phone settings."
     : "Alerts for trips, treatments and appointments. Each phone chooses its own.";
-  $("#remTrip").checked = remPrefs.trip; $("#remTreat").checked = remPrefs.treatment; $("#remPhoto").checked = remPrefs.photo;
+  $("#remTrip").checked = remPrefs.trip; $("#remTreat").checked = remPrefs.treatment; $("#remPhoto").checked = remPrefs.photo; $("#remMeal").checked = remPrefs.meal;
   $("#remQuiet").checked = remPrefs.quiet.on; $("#remFrom").value = remPrefs.quiet.from; $("#remTo").value = remPrefs.quiet.to;
   $("#remQuietTimes").classList.toggle("hidden", !remPrefs.quiet.on);
   renderAway();
@@ -241,15 +255,15 @@ async function initReminders() {
   if (!vapidKey || vapidKey === "PASTE_ME") return note("Reminders need a web push key in config.js. See the README, section Reminders.");
   if (remId && store.push.permission() === "granted") {    // already on: pick up this phone's saved choices and refresh its token
     const d = await store.get("devices", remId).catch(() => null);
-    if (d) remPrefs = withDefaults(d.prefs);
+    if (d) { remPrefs = withDefaults(d.prefs); remChecked = d.checkedAt; ls.set("riley:pushPrefs", JSON.stringify(remPrefs)); }
     try { await saveDevice(await store.push.token(vapidKey)); } catch (e) { console.error(e); }
   } else if (remId) { remId = ""; ls.del("riley:push"); }   // permission was taken away
-  renderReminders();
+  renderReminders(); renderRemChecked();
 }
 $("#remOn").onclick = async () => {
-  try { await saveDevice(await store.push.enable(vapidKey)); toast("Reminders are on for this device"); }
+  try { await saveDevice(await store.push.enable(vapidKey)); remChecked = undefined; toast("Reminders are on for this device"); }
   catch (e) { toast(e.code === "denied" ? "Notifications are blocked" : "Couldn't turn on reminders: " + (e.message || e.code)); }
-  renderReminders();
+  renderReminders(); renderRemChecked();
 };
 $("#remOff").onclick = async () => {
   await store.push.disable(); if (remId) await store.remove("devices", remId).catch(() => {});
@@ -260,7 +274,7 @@ $("#remTest").onclick = () => store.push.test(`${shared.dogName || "Riley"}: tes
 const awayNow = () => !!remId && isAway(remPrefs, Date.now());
 function setAway(until) {
   remPrefs = { ...remPrefs, away: { until } };
-  if (remId) store.setDoc("devices", remId, { prefs: remPrefs, updatedAt: Date.now() });
+  saveRemPrefs();
   renderAway();
 }
 const tomorrowMorning = () => { const [h, m] = String(shared.wakeTime || "06:30").split(":").map(Number), d = new Date(); d.setHours(h || 6, m || 0, 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime(); };
@@ -293,12 +307,12 @@ $("#awayHome").onclick = () => { setAway(0); $("#awaySheet").classList.add("hidd
 $("#awayPlus").onclick = () => setAway(Math.max(awayUntil(remPrefs), Date.now()) + 36e5);
 $("#awayDone").onclick = () => $("#awaySheet").classList.add("hidden");
 function savePrefs() {
-  remPrefs = { ...remPrefs, trip: $("#remTrip").checked, treatment: $("#remTreat").checked, photo: $("#remPhoto").checked,
+  remPrefs = { ...remPrefs, trip: $("#remTrip").checked, treatment: $("#remTreat").checked, photo: $("#remPhoto").checked, meal: $("#remMeal").checked,
     quiet: { on: $("#remQuiet").checked, from: $("#remFrom").value || "22:00", to: $("#remTo").value || "06:00" } };
   $("#remQuietTimes").classList.toggle("hidden", !remPrefs.quiet.on);
-  if (remId) store.setDoc("devices", remId, { prefs: remPrefs, updatedAt: Date.now() });
+  saveRemPrefs();
 }
-["#remTrip", "#remTreat", "#remPhoto", "#remQuiet", "#remFrom", "#remTo"].forEach((id) => ($(id).onchange = savePrefs));
+["#remTrip", "#remTreat", "#remPhoto", "#remMeal", "#remQuiet", "#remFrom", "#remTo"].forEach((id) => ($(id).onchange = savePrefs));
 
 async function start() {
   if (!inviteId()) $("#app").classList.remove("hidden");
@@ -372,7 +386,7 @@ $("#phoneView").onclick = () => {
   if (innerWidth >= 700 && !confirm("Switch this device to phone view? Use the monitor button to switch back.")) return;
   ls.set("riley:view", "phone"); applyView();
 };
-$("#gear").onclick = () => showTab("settings");   // on the console this opens as an overlay, so the view never switches
+$("#gear").onclick = () => { showTab("settings"); checkReminders(); };   // on the console this opens as an overlay, so the view never switches
 $("#settingsDone").onclick = () => showTab("log");
 $("#displayToggle").onclick = () => { ls.set("riley:display", isDisplay() ? "" : "1"); applyView(); };
 
