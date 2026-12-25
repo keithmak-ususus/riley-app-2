@@ -1,15 +1,15 @@
-import { openStore, DEMO } from "./store.js?v=4c04c67b";
-import { defaults, vapidKey } from "./config.js?v=4c04c67b";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=4c04c67b";
-import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=4c04c67b";
-import { pooDiary } from "./poo.js?v=4c04c67b";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=4c04c67b";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=4c04c67b";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=4c04c67b";
-import { claudeSummary, shareFrom } from "./share.js?v=4c04c67b";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=4c04c67b";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=4c04c67b";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=4c04c67b";
+import { openStore, DEMO } from "./store.js?v=fe5c4c14";
+import { defaults, vapidKey } from "./config.js?v=fe5c4c14";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=fe5c4c14";
+import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=fe5c4c14";
+import { pooDiary } from "./poo.js?v=fe5c4c14";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=fe5c4c14";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=fe5c4c14";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=fe5c4c14";
+import { claudeSummary, shareFrom } from "./share.js?v=fe5c4c14";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=fe5c4c14";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=fe5c4c14";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=fe5c4c14";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -413,6 +413,7 @@ function showTab(t) {
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
   scrollTo(0, 0);
   if (t === "guide") renderGuide();
+  profShow = false;
   if (t === "profile") { profEditing = false; renderProfile(); }
   if (t === "today" && store) showDiary(midnight());   // the Diary always opens on today
 }
@@ -517,8 +518,8 @@ const fp = (list = events) => foodPlan({ dailyGrams: shared.dailyGrams, treatGra
 const portion = () => fp().portion;
 
 // Same thing logged in the last 10 minutes (often by the other person)? Ask first. Resolves to true to go ahead.
-function okToLog(type, at, by) {
-  const e = recentRepeat(events, type, at, by); if (!e) return Promise.resolve(true);
+function okToLog(type, at, by, rows = events) {
+  const e = recentRepeat(rows, type, at, by); if (!e) return Promise.resolve(true);
   return new Promise((resolve) => {
     const modal = $("#dupModal"), mins = Math.round((Date.now() - e.at) / MIN), flip = e.type !== type;
     const whoBy = !isConsole() && e.by === me ? "you" : e.by;
@@ -584,10 +585,12 @@ function askWhen(title) {
 }
 
 // Edit an existing entry's time (and grams, for meals). Keeps the entry on its original day.
+// With no `id` it is a new entry for that day (the Diary's "Add something missed"): `at` is the day's midnight and the time starts empty.
 function editEntry(ev) {
-  const modal = $("#editModal"), err = $("#editErr"), isMeal = ev.type === "meal" || ev.type === "treat";
-  $("#editTitle").textContent = `${LABEL[ev.type] || ev.type}`;
-  $("#editTime").value = hm(ev.at);
+  const modal = $("#editModal"), err = $("#editErr"), isMeal = ev.type === "meal" || ev.type === "treat", isNew = !ev.id;
+  $("#editTitle").textContent = `${LABEL[ev.type] || ev.type}${isNew ? ` – ${dayName(ev.at)}` : ""}`;
+  $("#editTime").value = isNew ? "" : hm(ev.at);
+  $("#editSave").textContent = isNew ? "Add" : "Save";
   $("#editGramsWrap").classList.toggle("hidden", !isMeal);
   $("#editGrams").value = ev.grams ?? (ev.type === "treat" ? TREAT_STEP : portion()) ?? "";
   const poo = isPoo(ev.type), pick = { shape: ev.shape || "", colour: ev.colour || "" };
@@ -624,9 +627,25 @@ function editEntry(ev) {
       if (note !== (ev.note || "")) patch.note = note;
     }
     close();
-    if (Object.keys(patch).length) await store.update("events", ev.id, patch);
+    if (isNew) return addPast({ type: ev.type, at, ...(patch.grams ? { grams: patch.grams } : {}), ...Object.fromEntries(["shape", "colour", "note"].filter((k) => patch[k]).map((k) => [k, patch[k]])) });
+    if (!Object.keys(patch).length) return;
+    await store.update("events", ev.id, patch);
+    if (patch.at) diaryReveal(ev.id);
   };
   modal.classList.remove("hidden");
+}
+
+// Save something missed on a past day, with the same checks as logging it live.
+async function addPast(ev) {
+  const rows = diaryStop && Array.isArray(diaryOld) ? diaryOld : events;
+  if (ev.type !== "treat" && !(await okToLog(ev.type, ev.at, undefined, rows))) return;
+  const by = await who(`${LABEL[ev.type]} – who's logging?`); if (by === null) return;
+  if (ev.type === "treat" && !(await okToLog(ev.type, ev.at, by, rows))) return;
+  ev.by = by;
+  if (store.user()) ev.byUid = store.user().uid;
+  const id = await store.add("events", ev);
+  diaryReveal(id);
+  toast(`${LABEL[ev.type]} added · ${dayName(ev.at)} ${hm(ev.at)}`, [["Undo", () => store.remove("events", id)]]);
 }
 
 // Every log button asks when it happened first (#104): people are rarely free to log at that moment. "Just now" is the first choice.
@@ -977,13 +996,14 @@ function ageText(withArrival = true) {
   return t;
 }
 
+const PENCIL = `<svg class="pen" role="img" aria-label="Edit"><use href="#i-pencil"/></svg>`;
 // One logged entry as a row: time, what, who, delete. Tapping it edits it (a sitter only their own).
 function eventRow(e) {
   const row = document.createElement("div"); row.className = "row";
   const isMeal = e.type === "meal" || e.type === "treat", detail = isPoo(e.type) ? pooDetail(e) : "";
   const mine = role !== "sitter" || e.byUid === store.user()?.uid;
   row.innerHTML = `<span class="t">${hm(e.at)}</span>
-    <button class="what">${esc(LABEL[e.type] || e.type)}${isMeal && e.grams ? ` · ${e.grams} g` : ""}${mine && detail ? `<small>${esc(detail)}</small>` : ""}</button>
+    <button class="what">${esc(LABEL[e.type] || e.type)}${isMeal && e.grams ? ` · ${e.grams} g` : ""}${mine && detail ? `<small>${esc(detail)}</small>` : ""}${mine ? PENCIL : ""}</button>
     ${byline(e.by)}<button class="x" aria-label="Delete">×</button>`;
   const what = row.querySelector(".what"), x = row.querySelector(".x");
   if (mine) {
@@ -1002,6 +1022,9 @@ function renderToday() {
 // ---- Diary (phone): a day in blocks, one per meal (day.js). Days older than the live window are loaded when opened. ----
 let diaryDay = null, diaryOld = null, diaryStop = null;   // midnight of the day shown (null = today); its events once loaded; how to stop listening
 const diaryOpen = new Set();
+let diaryShow = null;   // an entry just added or moved: its card opens on the next draw
+const diaryReveal = (id) => { diaryShow = id; if (store) renderToday(); };
+const dayName = (ms) => (midnight(ms) === shiftDay(midnight(), -1) ? "Yesterday" : new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }));
 const shiftDay = (ms, n) => { const d = new Date(ms); d.setDate(d.getDate() + n); return d.getTime(); };
 function showDiary(day) {
   diaryStop?.(); diaryStop = null; diaryOld = null; diaryOpen.clear();
@@ -1012,6 +1035,7 @@ function showDiary(day) {
 }
 function renderDiary() {
   const from = diaryDay ?? midnight(), isToday = diaryDay === null, end = shiftDay(from, 1), root = $("#diary");
+  $("#dAdd").classList.toggle("hidden", isToday || !Array.isArray(diaryStop ? diaryOld : events));   // today's entries are added on Log
   const date = new Date(from).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   $("#dLabel").innerHTML = isToday ? `Today<small>${date}</small>` : from === shiftDay(midnight(), -1) ? `Yesterday<small>${date}</small>` : `${date}<small>Tap for today</small>`;
   $("#dNext").disabled = isToday; $("#dPrev").disabled = from <= dob();
@@ -1034,10 +1058,20 @@ function renderDiary() {
     el.innerHTML = `<${tag}><div class="mhead">${esc(b.title)}${b.meal ? `<span>${hm(b.meal.at)}${b.meal.grams ? ` · ${b.meal.grams} g` : ""}</span>` : ""}</div>
       <div class="mcount">${line || "Nothing else logged"}</div></${tag}>`;
     b.items.forEach((e) => el.append(eventRow(e)));
+    if (diaryShow && b.items.some((e) => e.id === diaryShow)) { diaryOpen.add(b.id); diaryShow = null; }
     if (!isToday) { el.open = diaryOpen.has(b.id); el.ontoggle = () => (el.open ? diaryOpen.add(b.id) : diaryOpen.delete(b.id)); }
     root.append(el);
   }
 }
+const ADD_TYPES = ["wee", "poo", "out", "acc_wee", "acc_poo", "meal", "treat", "play", "walk", "sleep", "wake"];
+$("#dAdd").onclick = () => {
+  const day = diaryDay; if (day === null) return;
+  $("#addTitle").textContent = `What was missed? ${dayName(day)}`;
+  $("#addGrid").innerHTML = ADD_TYPES.map((t) => `<button type="button" data-t="${t}">${esc(LABEL[t])}</button>`).join("");
+  $("#addGrid").onclick = (e) => { const t = e.target.closest("button")?.dataset.t; if (!t) return; $("#addModal").classList.add("hidden"); editEntry({ type: t, at: day }); };
+  $("#addModal").classList.remove("hidden");
+};
+$("#addCancel").onclick = () => $("#addModal").classList.add("hidden");
 $("#dPrev").onclick = () => showDiary(shiftDay(diaryDay ?? midnight(), -1));
 $("#dNext").onclick = () => showDiary(shiftDay(diaryDay ?? midnight(), 1));
 $("#dLabel").onclick = () => showDiary(midnight());
@@ -1590,17 +1624,20 @@ $("#guidePrint").onclick = () => print();
 
 // =====================================================================
 // Profile: the key numbers at a glance (owners only). Opened from the photo or name in the header.
-// Vet, emergency vet and microchip live in settings/main because the sitter guide shows them. Insurance and the vet plan live in
-// profile/main, which sitters cannot read (firestore.rules).
+// Vet, emergency vet and microchip live in settings/main because the sitter guide shows them. Insurance, the vet plan
+// and the online vet login live in profile/main, which sitters cannot read (firestore.rules).
 // =====================================================================
-let priv = {}, profErr = false, profEditing = false;
+let priv = {}, profErr = false, profEditing = false, profShow = false;   // profShow: the password is readable (never on opening)
 const PROFILE = [
   ["Vet", [["vetName", "Vet"], ["vetPhone", "Phone", "tel"], ["vetAddress", "Address"]]],
   ["Emergency vet", [["emergencyVetName", "Name and address"], ["emergencyVetPhone", "Phone", "tel"]]],
+  ["Online emergency vet", [["onlineVetSite", "Website", "web", 1], ["onlineVetEmail", "Login email", "copy", 1], ["onlineVetPassword", "Password", "secret", 1]]],
   ["Vet plan", [["vetPlan", "Plan", "", 1], ["vetPlanNumber", "Plan number", "copy", 1]]],
   ["Insurance", [["insurer", "Insurer", "", 1], ["policyNumber", "Policy number", "copy", 1], ["claimsPhone", "Claims phone", "tel", 1]]],
   ["Microchip", [["microchip", "Number", "copy"]]],
 ];   // [setting, label, what the button does, 1 = owner-only]
+// Only ever a web address: "vet.example" gets https://, and anything that isn't http(s) gets no link.
+const webHref = (v) => { try { const u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`); return u.hostname.includes(".") ? u.href : ""; } catch { return ""; } };
 function renderProfile() {
   const root = $("#profBody"); if (!root || role === "sitter" || profEditing || $("#profile").classList.contains("hidden")) return;
   $("#profEdit").textContent = "Edit"; $("#profDone").textContent = "‹ Done";
@@ -1612,12 +1649,17 @@ function renderProfile() {
       <button class="btn ghost" id="profShare" style="width:100%;min-height:48px;margin-bottom:12px">Share with Claude</button>`
     + PROFILE.map(([title, fields]) => `<div class="card"><h3>${title}</h3>${fields.map(([k, label, kind, own]) => {
       const v = String((own ? priv : shared)[k] || "");
-      return line(label, v, v && kind === "tel" ? `<a class="btn ghost" href="${esc(phoneHref(v))}">Call</a>` : v && kind === "copy" ? `<button class="btn ghost" data-copy="${esc(v)}">Copy</button>` : "");
+      const copy = `<button class="btn ghost" data-copy="${k}">Copy</button>`;
+      if (v && kind === "secret") return line(label, profShow ? v : "••••••••", `<button class="btn ghost" id="profReveal" aria-pressed="${profShow}">${profShow ? "Hide" : "Show"}</button>${copy}`);
+      if (v && kind === "web") return line(label, v, webHref(v) ? `<a class="btn ghost" href="${esc(webHref(v))}" target="_blank" rel="noopener noreferrer">Open</a>` : "");
+      return line(label, v, v && kind === "tel" ? `<a class="btn ghost" href="${esc(phoneHref(v))}">Call</a>` : v && kind === "copy" ? copy : "");
     }).join("")}</div>`).join("")
-    + (profErr ? `<p class="muted">Couldn’t load insurance and vet plan. The updated Firestore rules may not be published yet.</p>` : "");
+    + (profErr ? `<p class="muted">Couldn’t load insurance, vet plan and online vet login. The updated Firestore rules may not be published yet.</p>` : "");
   root.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copy); toast("Copied"); } catch { toast(b.dataset.copy); }
+    const k = b.dataset.copy, v = String((k in priv ? priv : shared)[k] || "");
+    try { await navigator.clipboard.writeText(v); toast("Copied"); } catch { toast(k === "onlineVetPassword" ? "Couldn’t copy. Tap Show to read it" : v); }
   }));
+  const reveal = $("#profReveal"); if (reveal) reveal.onclick = () => { profShow = !profShow; renderProfile(); };
   $("#profShare").onclick = openShare;
   $("#profWeigh").onclick = () => { const d = $("#wKg").closest("details"); if (isConsole()) return toast("Log weight on a phone, under Health"); showTab("health"); d.open = true; $("#wKg").focus(); };
 }
@@ -1653,7 +1695,7 @@ $("#shareDone").onclick = () => { shareStop?.(); shareStop = null; $("#shareShee
 function editProfile() {
   profEditing = true; $("#profEdit").textContent = "Save"; $("#profDone").textContent = "Cancel";
   $("#profBody").innerHTML = PROFILE.map(([title, fields]) => `<div class="card"><h3>${title}</h3>${fields.map(([k, label, kind, own]) =>
-    `<div class="field"><label for="p_${k}">${esc(label)}</label><input id="p_${k}" maxlength="200" autocomplete="off"${kind === "tel" ? ` type="tel" inputmode="tel"` : ""} value="${esc(String((own ? priv : shared)[k] || ""))}"></div>`).join("")}</div>`).join("");
+    `<div class="field"><label for="p_${k}">${esc(label)}</label><input id="p_${k}" maxlength="200" autocomplete="off"${kind === "tel" ? ` type="tel" inputmode="tel"` : kind === "web" ? ` inputmode="url" autocapitalize="none" spellcheck="false"` : k.startsWith("onlineVet") ? ` autocapitalize="none" autocorrect="off" spellcheck="false"${kind === "secret" ? "" : ` inputmode="email"`}` : ""} value="${esc(String((own ? priv : shared)[k] || ""))}"></div>`).join("")}</div>`).join("");
   scrollTo(0, 0);
 }
 async function saveProfile() {
@@ -1667,7 +1709,7 @@ async function saveProfile() {
     if (Object.keys(own).length) await store.setDoc("profile", "main", own);
   } catch (e) {
     console.error(e);   // stay in the form, so nothing typed is lost
-    return toast(e.code === "permission-denied" ? "Insurance and vet plan not saved: publish the updated Firestore rules first" : "Couldn’t save. Try again", [], 8000);
+    return toast(e.code === "permission-denied" ? "Insurance, vet plan and online vet login not saved: publish the updated Firestore rules first" : "Couldn’t save. Try again", [], 8000);
   }
   Object.assign(shared, open); Object.assign(priv, own);
   profEditing = false; renderProfile(); toast("Saved");

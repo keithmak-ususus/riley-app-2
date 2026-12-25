@@ -1,7 +1,7 @@
 // Pure: writes the "Share with Claude" summary, plain text for a chat. No DOM, storage or clock.
 // It is built from an allow-list: insurance, vet plan, vet details, microchip, phones, addresses and photos are never passed in as content.
 // `hide` holds strings that must not appear even if somebody typed them into a note ([text, replacement]).
-import { countsIn, duration } from "./day.js?v=4c04c67b";
+import { countsIn, duration } from "./day.js?v=fe5c4c14";
 
 export const SHARE_DAYS = 14;
 const DAY = 864e5, p2 = (n) => String(n).padStart(2, "0");
