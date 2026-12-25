@@ -5,11 +5,11 @@
 // 2. Show the reminders sent by scripts/reminders (issue #4).
 // SHELL is written by scripts/stamp-version.sh. Don't edit it by hand.
 /* SHELL:START */
-const STAMP = "8512db1c", VERSION = "4134b8f0";
+const STAMP = "ad80d7a5", VERSION = "bffa7a00";
 const SHELL = {
-  "index.html": "958ff8698edd8cdc",
-  "app.js": "3d9b3200230030d1",
-  "store.js": "ad2e12e19d8bf332",
+  "index.html": "01c8e962c4d42ed2",
+  "app.js": "8d994f792f1684ef",
+  "store.js": "d44c1d7fe3388e66",
   "config.js": "ca56e531b39762e6",
   "coach.js": "23b768962a2238bf",
   "photos.js": "b481d81d41494f81",
@@ -19,8 +19,8 @@ const SHELL = {
   "poo.js": "1532c2ad465a9326",
   "cues.js": "17a4e826d910e415",
   "food.js": "799ce2cb948f6aef",
-  "day.js": "de626073f200e614",
-  "share.js": "bf31095768ab0a69",
+  "day.js": "a3df864c96e7e227",
+  "share.js": "706ac06cfba4a59a",
   "manifest.json": "5a2d11f8e844aced",
   "icon-192.png": "e25cefaf70ecce06",
   "icon-512.png": "1fcd81134d1cd128",

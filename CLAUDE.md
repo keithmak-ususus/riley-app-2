@@ -26,7 +26,7 @@ A household puppy log for Riley. The iPad runs it as a wall console, and two pho
 ## Data (`households/<code>/…`)
 | Collection | Shape |
 |---|---|
-| `events` | `{type, at, by, byUid?, grams?, shape?, colour?, note?}` (`byUid` = auth uid of whoever logged it; a sitter may only edit or delete entries with their own uid) (`shape`/`colour`/`note` only on `poo` and `acc_poo`; `shape` = firm\|soft\|loose\|watery, `colour` = usual\|dark\|pale\|green\|red, `note` ≤ 140 chars; all optional, `""` = cleared). Types: `wee poo out acc_wee acc_poo meal treat play sleep wake walk` (`grams` on `meal` and `treat`) |
+| `events` | `{type, at, by, byUid?, grams?, shape?, colour?, note?}` (`byUid` = auth uid of whoever logged it; a sitter may only edit or delete entries with their own uid) (`shape`/`colour`/`note` only on `poo` and `acc_poo`; `shape` = firm\|soft\|loose\|watery, `colour` = usual\|dark\|pale\|green\|red, `note` ≤ 140 chars; all optional, `""` = cleared). Types: `wee poo out acc_wee acc_poo meal treat play sleep wake walk note` (`note` = a note of the day: its text is in `note`, ≤ 500 chars; shown only in the Diary's Notes box via `notesIn`, never as a log entry or in counts; sitters can read them) (`grams` on `meal` and `treat`) |
 | `treatments` | `{kind: "worming"\|"flea", at, product, by}`. Next due = last + `settings.intervals[kind]` days |
 | `training` | `{skill: "log", what}` (free-text training entry) · `{skill: "log", what, of: <entry id>}` (a "Practised again" reinforcement of that entry) · `{skill: "social", item, reaction: "happy"\|"unsure"}`, plus `at` and `by`. Old `name` and `crate` entries stay in the database, unshown |
 | `health` | reminders `{kind, title, due "YYYY-MM-DD", done, doneAt, doneBy}` |

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sleepIn, countsIn, duration, diaryBlocks, recentRepeat } from "../../day.js";
+import { sleepIn, countsIn, duration, diaryBlocks, notesIn, recentRepeat } from "../../day.js";
 
 const H = 36e5, d0 = new Date(2026, 11, 23).getTime(), ev = (type, h, extra = {}) => ({ type, at: d0 + h * H, ...extra });
 
@@ -55,4 +55,9 @@ test("repeat: treats only when someone else logged one", () => {
   const evs = [ev("treat", 9, { by: "Alex" })];
   assert.equal(recentRepeat(evs, "treat", d0 + 9.05 * H, "Alex"), null);
   assert.ok(recentRepeat(evs, "treat", d0 + 9.05 * H, "Sam"));
+});
+test("notes of the day are listed on their own, never in the diary blocks or counts", () => {
+  const evs = [ev("meal", 7), ev("note", 12, { note: "Met the postman" }), ev("note", 25, { note: "Tomorrow" }), ev("note", 9, { note: "" })];
+  assert.deepEqual(notesIn(evs, d0, d0 + 24 * H).map((e) => e.note), ["Met the postman"]);
+  assert.deepEqual(diaryBlocks({ events: evs, from: d0, to: d0 + 24 * H }).flatMap((b) => b.items.map((e) => e.type)), ["meal"]);
 });

@@ -29,3 +29,7 @@ test("share: ordinary words and dates in notes survive", () =>
 test("share: an empty log still reads properly", () => {
   const s = run({}); assert.ok(s.includes("Nothing logged yet") && !/undefined|NaN|null|Invalid/.test(s), s);
 });
+test("share: notes of the day get their own cleaned line, not a log entry", () => {
+  const s = run({ hide: [["Alex", "Owner 1"]], events: [{ type: "note", at: at(1, 12), note: "Alex met\nthe postman" }] });
+  assert.ok(s.includes("Note: Owner 1 met the postman\nNothing logged") && !/12:00 note/.test(s), s);
+});

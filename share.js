@@ -1,7 +1,7 @@
 // Pure: writes the "Share with Claude" summary, plain text for a chat. No DOM, storage or clock.
 // It is built from an allow-list: insurance, vet plan, vet details, microchip, phones, addresses and photos are never passed in as content.
 // `hide` holds strings that must not appear even if somebody typed them into a note ([text, replacement]).
-import { countsIn, duration } from "./day.js?v=8512db1c";
+import { countsIn, duration, notesIn } from "./day.js?v=ad80d7a5";
 
 export const SHARE_DAYS = 14;
 const DAY = 864e5, p2 = (n) => String(n).padStart(2, "0");
@@ -63,9 +63,10 @@ export function claudeSummary(c) {
   if (c.missing) add(`(Some older days could not be loaded.)`);
   let begun = false;
   for (let i = 0; i < SHARE_DAYS; i++) {
-    const a = start(from, i), b = i === SHARE_DAYS - 1 ? now + 1 : start(from, i + 1), rows = c.events.filter((e) => e.at >= a && e.at < b).sort((x, y) => x.at - y.at);
-    if (!rows.length && !begun) continue;   // days before the log began
+    const a = start(from, i), b = i === SHARE_DAYS - 1 ? now + 1 : start(from, i + 1), notes = notesIn(c.events, a, b), rows = c.events.filter((e) => e.at >= a && e.at < b && e.type !== "note").sort((x, y) => x.at - y.at);
+    if (!rows.length && !notes.length && !begun) continue;   // days before the log began
     begun = true; add("", `### ${fmt(a)}${i === SHARE_DAYS - 1 ? " (today so far)" : ""}`);
+    if (notes.length) add(...notes.map((x) => `Note: ${t(x.note)}`));
     if (!rows.length) { add("Nothing logged"); continue; }
     const k = countsIn(c.events, a, b), inside = (x) => (x ? ` (${x} indoors)` : "");
     add("Totals: " + [n(k.wee, "wee") + inside(k.weeIn), n(k.poo, "poo") + inside(k.pooIn), `${duration(k.sleepMs)} asleep`, n(k.meals, "meal") + (k.mealGrams ? ` (${k.mealGrams} g)` : ""),
