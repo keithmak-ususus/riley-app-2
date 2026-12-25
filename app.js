@@ -1,15 +1,15 @@
-import { openStore, DEMO } from "./store.js?v=fe5c4c14";
-import { defaults, vapidKey } from "./config.js?v=fe5c4c14";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=fe5c4c14";
-import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=fe5c4c14";
-import { pooDiary } from "./poo.js?v=fe5c4c14";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=fe5c4c14";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=fe5c4c14";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=fe5c4c14";
-import { claudeSummary, shareFrom } from "./share.js?v=fe5c4c14";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=fe5c4c14";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=fe5c4c14";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=fe5c4c14";
+import { openStore, DEMO } from "./store.js?v=8512db1c";
+import { defaults, vapidKey } from "./config.js?v=8512db1c";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=8512db1c";
+import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=8512db1c";
+import { pooDiary } from "./poo.js?v=8512db1c";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=8512db1c";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=8512db1c";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=8512db1c";
+import { claudeSummary, shareFrom } from "./share.js?v=8512db1c";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=8512db1c";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=8512db1c";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=8512db1c";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -413,7 +413,7 @@ function showTab(t) {
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
   scrollTo(0, 0);
   if (t === "guide") renderGuide();
-  profShow = false;
+  profShow = false; diaryToEnd = t === "today";
   if (t === "profile") { profEditing = false; renderProfile(); }
   if (t === "today" && store) showDiary(midnight());   // the Diary always opens on today
 }
@@ -1022,6 +1022,9 @@ function renderToday() {
 // ---- Diary (phone): a day in blocks, one per meal (day.js). Days older than the live window are loaded when opened. ----
 let diaryDay = null, diaryOld = null, diaryStop = null;   // midnight of the day shown (null = today); its events once loaded; how to stop listening
 const diaryOpen = new Set();
+let diaryToEnd = false;   // today was just opened: stay at its newest entry (the log may still be loading) until the page is touched
+history.scrollRestoration = "manual";   // a reload must not put the old scroll position back
+for (const t of ["pointerdown", "wheel", "keydown"]) addEventListener(t, () => (diaryToEnd = false), { capture: true, passive: true });
 let diaryShow = null;   // an entry just added or moved: its card opens on the next draw
 const diaryReveal = (id) => { diaryShow = id; if (store) renderToday(); };
 const dayName = (ms) => (midnight(ms) === shiftDay(midnight(), -1) ? "Yesterday" : new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }));
@@ -1029,11 +1032,17 @@ const shiftDay = (ms, n) => { const d = new Date(ms); d.setDate(d.getDate() + n)
 function showDiary(day) {
   diaryStop?.(); diaryStop = null; diaryOld = null; diaryOpen.clear();
   diaryDay = day >= midnight() ? null : day;
+  diaryToEnd = diaryDay === null; if (!diaryToEnd) scrollTo(0, 0);   // a past day starts at its summary
   if (diaryDay !== null && shiftDay(diaryDay, -1) < liveSince)   // the day before too, for a sleep that crossed midnight
     diaryStop = store.subscribe("events", (rows) => { diaryOld = rows || "error"; renderDiary(); }, shiftDay(diaryDay, -1), shiftDay(diaryDay, 1));
   renderDiary();
 }
 function renderDiary() {
+  drawDiary();
+  if (!diaryToEnd || document.body.classList.contains("loading") || $("#today").classList.contains("hidden")) return;
+  scrollTo(0, document.documentElement.scrollHeight);
+}
+function drawDiary() {
   const from = diaryDay ?? midnight(), isToday = diaryDay === null, end = shiftDay(from, 1), root = $("#diary");
   $("#dAdd").classList.toggle("hidden", isToday || !Array.isArray(diaryStop ? diaryOld : events));   // today's entries are added on Log
   const date = new Date(from).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
