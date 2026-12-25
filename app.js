@@ -1,15 +1,15 @@
-import { openStore, DEMO } from "./store.js?v=8512db1c";
-import { defaults, vapidKey } from "./config.js?v=8512db1c";
-import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=8512db1c";
-import { countsIn, duration, diaryBlocks, recentRepeat } from "./day.js?v=8512db1c";
-import { pooDiary } from "./poo.js?v=8512db1c";
-import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=8512db1c";
-import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=8512db1c";
-import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=8512db1c";
-import { claudeSummary, shareFrom } from "./share.js?v=8512db1c";
-import { compressPhoto, exifTakenAt } from "./photos.js?v=8512db1c";
-import { withDefaults, awayUntil, isAway } from "./prefs.js?v=8512db1c";
-import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=8512db1c";
+import { openStore, DEMO } from "./store.js?v=ad80d7a5";
+import { defaults, vapidKey } from "./config.js?v=ad80d7a5";
+import { cuesOf, normalise, move, defaultCues } from "./cues.js?v=ad80d7a5";
+import { countsIn, duration, diaryBlocks, notesIn, recentRepeat } from "./day.js?v=ad80d7a5";
+import { pooDiary } from "./poo.js?v=ad80d7a5";
+import { foodPlan, cleanLimit, cleanTreat, treatGramsOf, LIMIT_STEP, TREAT_STEP, TREAT_BUDGET_STEP } from "./food.js?v=ad80d7a5";
+import { dayPlan, toTemplate, KIND_TITLE, KIND_LABEL, KIND_ORDER, withCount, withStart, snap } from "./routine.js?v=ad80d7a5";
+import { coach, SOCIAL_GROUPS, socialName } from "./coach.js?v=ad80d7a5";
+import { claudeSummary, shareFrom } from "./share.js?v=ad80d7a5";
+import { compressPhoto, exifTakenAt } from "./photos.js?v=ad80d7a5";
+import { withDefaults, awayUntil, isAway } from "./prefs.js?v=ad80d7a5";
+import { AFTER_MEAL, AFTER_PLAY, RETRY_AFTER_NOTHING } from "./planner.js?v=ad80d7a5";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -954,13 +954,15 @@ function render() {
 
   const asleep = isAsleep();
 
-  // Today so far: wee, poo and sleep
-  const c = countsIn(events, midnight(), now + 1), lastAt = (...t) => { const e = last(...t); return e && e.at >= midnight() ? `Last ${hm(e.at)}` : "None yet"; };
-  const tile = (id, big, sub) => { $(id + " .big").textContent = big; $(id + " .sub").textContent = sub; };
-  tile("#tWee", c.wee, lastAt("wee", "acc_wee") + (c.weeIn ? ` · ${c.weeIn} indoors` : ""));
-  tile("#tPoo", c.poo, lastAt("poo", "acc_poo") + (c.pooIn ? ` · ${c.pooIn} indoors` : ""));
+  // Wee, poo and sleep: when it last happened, then today so far
+  const c = countsIn(events, midnight(), now + 1), // the last time is the figure, the tally is the small line
+    tally = (e, n, indoors) => (!e ? "Not logged yet" : `${e.at < midnight() ? `${dayName(e.at)} · ` : ""}${n} today${indoors ? ` · ${indoors} indoors` : ""}`);
+  const tile = (id, big, sub, label) => { $(id + " .big").textContent = big; $(id + " .sub").textContent = sub; if (label) $(id + " .label").textContent = label; };
+  const lw = last("wee", "acc_wee"), lp = last("poo", "acc_poo");
+  tile("#tWee", lw ? hm(lw.at) : "–", tally(lw, c.wee, c.weeIn));
+  tile("#tPoo", lp ? hm(lp.at) : "–", tally(lp, c.poo, c.pooIn));
   const nap = last("sleep", "wake");
-  tile("#tSleep", duration(c.sleepMs), nap ? `${asleep ? "Asleep" : "Awake"} since ${hm(nap.at)}` : "Not logged yet");
+  tile("#tSleep", nap ? hm(nap.at) : "–", nap ? `${duration(c.sleepMs)} asleep today` : "Not logged yet", nap ? `${asleep ? "Asleep" : "Awake"} since` : "Sleep");
 
   // Meals + grams
   const n = Math.max(1, +shared.mealsPerDay || 4), meals = today().filter((e) => e.type === "meal");
@@ -1014,7 +1016,7 @@ function eventRow(e) {
 }
 function renderToday() {
   if (!isConsole()) return renderDiary();
-  const t = today(), tl = $("#timeline"); tl.innerHTML = "";
+  const t = today().filter((e) => e.type !== "note"), tl = $("#timeline"); tl.innerHTML = "";
   if (!t.length) { tl.innerHTML = `<div class="empty">Nothing logged yet today</div>`; return; }
   [...t].reverse().forEach((e) => tl.append(eventRow(e)));
 }
@@ -1042,6 +1044,39 @@ function renderDiary() {
   if (!diaryToEnd || document.body.classList.contains("loading") || $("#today").classList.contains("hidden")) return;
   scrollTo(0, document.documentElement.scrollHeight);
 }
+// Notes of the day: its own box under the day's entries. Who wrote it, never a time.
+function renderNotes(rows, from, end) {
+  const box = $("#dNotes"); box.classList.toggle("hidden", !Array.isArray(rows)); if (!Array.isArray(rows)) return;
+  const list = $("#dNoteList"), notes = notesIn(rows, from, end); list.innerHTML = "";
+  if (!notes.length) list.innerHTML = `<div class="row muted">No notes yet</div>`;
+  for (const n of notes) {
+    const mine = role !== "sitter" || n.byUid === store.user()?.uid, row = document.createElement("div"); row.className = "row";
+    row.innerHTML = `<button class="what"${mine ? "" : " disabled"}><span class="ntext">${esc(n.note)}</span>${mine ? PENCIL : ""}</button>${byline(n.by)}`;
+    if (mine) row.querySelector(".what").onclick = () => noteSheet(n);
+    list.append(row);
+  }
+}
+// Write a note for a day (`{ day }` = its midnight, or null for today), or change one (it has an `id`).
+async function noteSheet(n) {
+  const isNew = !n.id, by = isNew ? await who("Note – who's writing?") : n.by; if (by === null) return;
+  const modal = $("#noteModal"), text = $("#noteText"), close = () => modal.classList.add("hidden");
+  $("#noteTitle").textContent = !isNew ? "Edit note" : n.day ? `Note – ${dayName(n.day)}` : "Note for today";
+  text.value = n.note || ""; $("#noteErr").classList.add("hidden"); $("#noteDelete").classList.toggle("hidden", isNew);
+  $("#noteCancel").onclick = close;
+  $("#noteDelete").onclick = () => { if (confirm("Delete this note?")) { close(); store.remove("events", n.id); } };
+  $("#noteSave").onclick = async () => {
+    const note = text.value.trim().slice(0, 500); if (!note) return $("#noteErr").classList.remove("hidden");
+    close();
+    if (!isNew) return note === n.note ? undefined : store.update("events", n.id, { note });
+    const at = n.day ? new Date(n.day).setHours(12, 0, 0, Date.now() % 1000) : Date.now();   // any time on that day: it is never shown
+    const ev = { type: "note", at, by, note }; if (store.user()) ev.byUid = store.user().uid;
+    const id = await store.add("events", ev);
+    toast("Note saved in the Diary", [["Undo", () => store.remove("events", id)]]);
+  };
+  modal.classList.remove("hidden"); text.focus();
+}
+$("#noteBtn").onclick = () => noteSheet({});
+$("#dNoteAdd").onclick = () => noteSheet({ day: diaryDay });
 function drawDiary() {
   const from = diaryDay ?? midnight(), isToday = diaryDay === null, end = shiftDay(from, 1), root = $("#diary");
   $("#dAdd").classList.toggle("hidden", isToday || !Array.isArray(diaryStop ? diaryOld : events));   // today's entries are added on Log
@@ -1049,6 +1084,7 @@ function drawDiary() {
   $("#dLabel").innerHTML = isToday ? `Today<small>${date}</small>` : from === shiftDay(midnight(), -1) ? `Yesterday<small>${date}</small>` : `${date}<small>Tap for today</small>`;
   $("#dNext").disabled = isToday; $("#dPrev").disabled = from <= dob();
   const rows = diaryStop ? diaryOld : events;
+  renderNotes(rows, from, end);
   root.innerHTML = "";
   if (!Array.isArray(rows)) { root.innerHTML = `<div class="empty">${rows === "error" ? "Couldn't load this day. Check your signal and try again." : "Loading…"}</div>`; return; }
   const blocks = diaryBlocks({ events: rows, from, to: isToday ? Date.now() + 1 : end });

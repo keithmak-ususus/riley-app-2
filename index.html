@@ -189,6 +189,9 @@ body:not(.console) #timeline, body:not(.console) .console-only { display: none; 
 .row .x { background: none; color: var(--muted); font-size: 18px; padding: 4px 8px; min-width: 44px; min-height: 44px; }
 .row .what { position: relative; } .row .what .pen { position: absolute; right: 0; top: 50%; width: 18px; height: 18px; margin-top: -9px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linejoin: round; }
 .row .what:has(.pen) { padding-right: 24px !important; } body.console .row .pen { display: none; }
+.meal.notes { --head: var(--line-strong); } .notes > .mhead { display: flex; align-items: center; min-height: 48px; } .notes .row.muted { border-top: 0; }
+.ntext { white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 400; } #dNoteAdd { width: calc(100% - 28px); margin: 4px 14px 14px; min-height: 48px; }
+#noteBtn { width: 100%; min-height: 44px; padding-block: 8px; margin-top: 8px; } body:not(.console) .tiles { margin-top: 10px; }
 #dAdd { width: 100%; min-height: 48px; margin: 2px 0 12px; }
 .row button.what { text-align: left; background: none; padding: 0; }
 .empty { padding: 14px; color: var(--muted); font-size: 14px; }
@@ -362,7 +365,7 @@ label.filebtn { display: flex; align-items: center; justify-content: center; min
 .timeRow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 10px; }
 .timeRow .btn, #whenCancel { min-height: 48px; }
 .efield { display: block; font-size: 14px; color: var(--muted); font-weight: 600; margin: 12px 0; }
-.efield input { margin-top: 4px; min-height: 48px; }
+.efield textarea { margin-top: 6px; } .efield input { margin-top: 4px; min-height: 48px; }
 .pickrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
 .pickrow button { background: var(--card); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 0 14px; min-height: 44px; font-weight: 500; }
 .pickrow button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
@@ -558,9 +561,9 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
       <div class="nudge calm" id="nudge"></div>
       <button class="photo-nudge phone-only hidden" id="photoNudge"><span>Today's photo not taken yet</span><span>Take it</span></button>
       <div class="tiles">
-        <div class="tile" id="tWee"><div class="label">Wee today</div><div class="big">0</div><div class="sub"></div></div>
-        <div class="tile" id="tPoo"><div class="label">Poo today</div><div class="big">0</div><div class="sub"></div></div>
-        <div class="tile" id="tSleep"><div class="label">Sleep today</div><div class="big">0m</div><div class="sub"></div></div>
+        <div class="tile" id="tWee"><div class="label">Last wee</div><div class="big">–</div><div class="sub"></div></div>
+        <div class="tile" id="tPoo"><div class="label">Last poo</div><div class="big">–</div><div class="sub"></div></div>
+        <div class="tile" id="tSleep"><div class="label">Sleep</div><div class="big">–</div><div class="sub"></div></div>
         <div class="tile tap" id="tMeal" role="button" tabindex="0" aria-label="Food today – tap for grams left and settings"><div class="label">Meals today</div><div class="big">–</div><div class="meals"></div><div class="sub"></div></div>
       </div>
       <div id="actions">
@@ -579,6 +582,7 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
           <button class="act" data-type="walk"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-walk"/></svg></span>Walk</button>
           <button class="act" data-type="treat"><span class="e"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span>Treat</button>
         </div>
+        <button class="btn ghost" id="noteBtn">Add a note</button>
       </div>
       <div id="carousel" aria-label="Photos of the puppy">
         <img class="slide" alt=""><img class="slide" alt="">
@@ -598,6 +602,8 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
         </div>
         <div id="diary" class="phone-only"></div>
         <div class="phone-only"><button class="btn ghost hidden" id="dAdd">Add something missed</button></div>
+        <section class="meal notes phone-only" id="dNotes"><div class="mhead">Notes of the day</div><div id="dNoteList"></div>
+          <button class="btn ghost" id="dNoteAdd">Add a note</button></section>
         <div class="list" id="timeline"></div>
                 <div id="consoleRoutine" class="list"></div>
         <div id="consoleTip"></div>
@@ -960,6 +966,16 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
+<div class="modal hidden" id="noteModal" role="dialog" aria-label="Note of the day">
+  <div class="box">
+    <h3 id="noteTitle">Note for today</h3>
+    <label class="efield">Anything worth remembering<textarea id="noteText" rows="4" maxlength="500"></textarea></label>
+    <p class="editErr hidden" id="noteErr" role="alert">Write something first</p>
+    <div class="timeRow"><button class="btn ghost" id="noteCancel">Cancel</button><button class="btn" id="noteSave">Save</button></div>
+    <button class="btn ghost sheetCancel hidden" id="noteDelete" style="margin-top:0">Delete this note</button>
+  </div>
+</div>
+
 <div class="modal hidden" id="addModal" role="dialog" aria-label="Add something missed">
   <div class="box">
     <h3 id="addTitle">What was missed?</h3>
@@ -1025,6 +1041,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=8512db1c"></script>
+<script type="module" src="app.js?v=ad80d7a5"></script>
 </body>
 </html>

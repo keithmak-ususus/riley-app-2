@@ -288,6 +288,7 @@ describe("sitters: what an active sitter can do", () => {
     const db = sitter();
     await assertSucceeds(setDoc(d(db, "events/new1"), { type: "wee", at: NOW, by: "Jess", byUid: "sit1" }));
     await assertSucceeds(setDoc(d(db, "events/new2"), { type: "meal", at: NOW, by: "Jess", byUid: "sit1", grams: 55 }));
+    await assertSucceeds(setDoc(d(db, "events/new3"), { type: "note", at: NOW, by: "Jess", byUid: "sit1", note: "Met the postman" }));   // a note of the day
     await assertFails(setDoc(d(db, "events/bad1"), { type: "wee", at: NOW, by: "Jess", byUid: "keith" }));
     await assertFails(setDoc(d(db, "events/bad2"), { type: "wee", at: NOW, by: "Jess" }));
     await assertFails(setDoc(d(db, "events/bad3"), { type: "wee", at: NOW, by: "Jess", byUid: "sit1", admin: true }));

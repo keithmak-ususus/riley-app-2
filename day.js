@@ -30,13 +30,16 @@ export function duration(ms) {
 // The Diary: one block per meal, holding everything up to the next meal. What came before the first meal gets its own block.
 // `events` should reach back to the day before, so a sleep that crossed midnight is counted. Returns [{ id, title, meal, items, counts }].
 export function diaryBlocks({ events, from, to }) {
-  const day = events.filter((e) => e.at >= from && e.at < to).sort(byTime), meals = day.filter((e) => e.type === "meal");
+  const day = events.filter((e) => e.at >= from && e.at < to && e.type !== "note").sort(byTime), meals = day.filter((e) => e.type === "meal");
   const block = (id, title, meal, a, b) => ({ id, title, meal, items: day.filter((e) => e.at >= a && e.at < b), counts: countsIn(events, a, b) });
   const first = meals.length ? meals[0].at : to, out = [], early = block("early", meals.length ? "Before the first meal" : "No meals logged", null, from, first);
   if (early.items.length || early.counts.sleepMs) out.push(early);
   meals.forEach((m, i) => out.push(block(m.id || `meal${i}`, `Meal ${i + 1}`, m, m.at, meals[i + 1]?.at ?? to)));
   return out;
 }
+
+// Notes of the day (events of type "note"), in the order they were written. They are not log entries, so nothing else counts or lists them.
+export const notesIn = (events, from, to) => events.filter((e) => e.type === "note" && e.note && e.at >= from && e.at < to).sort(byTime);
 
 // The entry this one may be repeating: the closest one of the same kind within 10 minutes either side, or null.
 // Nap and Woke up share a button that flips after the first tap, so they count as the same. Several treats in a row
