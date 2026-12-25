@@ -161,13 +161,14 @@ body.loading .tiles .big, body.loading .tiles .sub, body.loading .tiles .meals {
 .pline .pv small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
 .pline .none { color: var(--muted); font-weight: 400; }
 .pline .btn { flex: none; min-width: 72px; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
-.daynav { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.daynav { display: flex; align-items: center; gap: 8px; margin: 0 -16px 8px; padding: 4px 16px; position: sticky; top: env(safe-area-inset-top); z-index: 4; background: var(--bg); }   /* stays put: today opens at the bottom */
 .daynav .iconbtn { font-size: 24px; line-height: 1; }
 .daynav .iconbtn:disabled { opacity: .3; cursor: default; }
 .daynav .dlabel { flex: 1; min-height: 44px; background: none; font-size: 18px; font-weight: 600; }
 .daynav .dlabel small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
 .meal { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); margin-bottom: 10px; overflow: hidden; }
-.meal > :first-child { padding: 12px 14px; min-height: 64px; }
+.meal { --head: var(--c-meal); } .meal.early { --head: var(--c-nap); }   /* meals are orange, the night before them indigo, as on Log */
+.meal > :first-child { padding: 12px 14px; min-height: 64px; background: color-mix(in srgb, var(--head) 16%, var(--card)); border-left: 5px solid var(--head); }
 .meal summary { list-style: none; cursor: pointer; }
 .meal summary::-webkit-details-marker { display: none; }
 .meal summary .mcount { position: relative; padding-right: 28px; }   /* the arrow says the card opens */
@@ -175,7 +176,7 @@ body.loading .tiles .big, body.loading .tiles .sub, body.loading .tiles .meals {
 .meal[open] summary .mcount::after { transform: translateY(4px) rotate(225deg); }
 .meal .mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 18px; font-weight: 600; }
 .meal .mhead span { font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.meal .mcount { color: var(--muted); font-size: 15px; margin-top: 2px; }
+.meal .mcount { color: color-mix(in srgb, var(--ink) 78%, var(--card)); font-size: 15px; margin-top: 2px; }
 .meal.early .mhead { font-size: 16px; font-weight: 500; }
 body:not(.console) #timeline, body:not(.console) .console-only { display: none; }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); }
@@ -1024,6 +1025,6 @@ body:not(.sitter) .sitter-only, body.sitter .owner-only { display: none !importa
   </div>
 </div>
 
-<script type="module" src="app.js?v=fe5c4c14"></script>
+<script type="module" src="app.js?v=8512db1c"></script>
 </body>
 </html>
